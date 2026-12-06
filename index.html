@@ -127,7 +127,7 @@ function gsearch(c){
  for(const sh of custom){
    if(!sh||!Array.isArray(sh.f)||sh.f.length!==6||!Array.isArray(sh.fingers)||sh.fingers.length!==6)continue;
    const actual=sh.f.map((f,i)=>f<0?null:pc(T[i]+f)).filter(x=>x!==null);
-   if([...new Set(actual)].sort((a,b)=>a-b).join(',')!==c.pcs.slice().sort((a,b)=>a-b).join(','))continue;
+   const actualSet=new Set(actual),targetSet=new Set(c.pcs),exact=[...actualSet].sort((a,b)=>a-b).join(',')===c.pcs.slice().sort((a,b)=>a-b).join(','),validDominantOmission=c.sf==='7'&&[c.ri,pc(c.ri+4),pc(c.ri+10)].every(n=>actualSet.has(n))&&[...actualSet].every(n=>targetSet.has(n));if(!exact&&!validDominantOmission)continue;
    out.push({...sh,barres:Array.isArray(sh.barres)?sh.barres:[],first:sh.first||Math.min(...sh.f.filter(x=>x>0),1),score:-200});
  }
  // Keep an open-position voicing first whenever one exists, then add the validated movable barre reference.
