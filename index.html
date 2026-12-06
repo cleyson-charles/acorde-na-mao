@@ -30,8 +30,8 @@ function gsearch(c){
     const bass=cur.findIndex(f=>f>=0),rootbass=bass>=0&&pc(T[bass]+cur[bass])===c.ri,key=cur.join(',');
     if(seen.has(key))return;seen.add(key);
     const fingers=Array(6).fill(0);
-    groups.slice().sort((a,b)=>a.f-b.f||a.js[0]-b.js[0]).forEach((g,k)=>g.js.forEach(j=>fingers[j]=k+1));
-    const score=groups.length*2.7+(mx-mn)*1.1+mx*1.5+cur.filter(f=>f<0).length*2.5-cur.filter(f=>f===0).length*1.2+(rootbass?0:5)+(pitches.length<5?1:0);
+    const levels=[...new Set(groups.map(g=>g.f))].sort((a,b)=>a-b);let nextFinger=1;levels.forEach(level=>{const same=groups.filter(g=>g.f===level).sort((a,b)=>a.js[0]-b.js[0]);if(same.length>1){same[0].js.forEach(j=>fingers[j]=1);same[same.length-1].js.forEach(j=>fingers[j]=4);nextFinger=2;}else{const g=same[0];g.js.forEach(j=>fingers[j]=nextFinger++);}});
+    const score=groups.length*2.7+(mx-mn)*1.1+mx*1.5+cur.filter(f=>f<0).length*2.5-cur.filter(f=>f===0).length*1.2+(rootbass?0:12)+(pitches.length<5?1:0);
     found.push({f:cur.slice(),fingers,barres:groups.filter(g=>g.js.length>1),first:mn||1,rootbass,score});return;
    }
    for(const f of opts[i]){const nlo=f>0?Math.min(lo,f):lo,nhi=f>0?Math.max(hi,f):hi;if(nhi-nlo>3)continue;cur[i]=f;walk(i+1,nlo,nhi);}
