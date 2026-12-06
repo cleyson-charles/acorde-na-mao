@@ -31,9 +31,11 @@ function gsearch(c){
     if(seen.has(key))return;seen.add(key);
     const fingers=Array(6).fill(0),barreGroups=[];
     const broad=groups.filter(g=>g.js.length>=2).sort((a,b)=>b.js.length-a.js.length||a.f-b.f);
-    let chosen=broad.slice(0,1);
+    // Same-fret notes are NOT automatically a barre: use separate fingers whenever possible.
+    // Only convert a group into a barre when four fingers would otherwise be insufficient.
+    let chosen=[];
     const unitCount=()=>cur.filter(f=>f>0).length+chosen.reduce((n,g)=>n-(g.js.length-1),0);
-    const extra=groups.filter(g=>g.js.length>=2&&!chosen.includes(g)).sort((a,b)=>b.js.length-a.js.length||a.f-b.f);
+    const extra=broad.slice();
     while(unitCount()>4&&extra.length)chosen.push(extra.shift());
     const units=[];
     chosen.forEach(g=>{barreGroups.push(g);units.push({f:g.f,js:g.js});});
