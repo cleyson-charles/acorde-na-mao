@@ -134,8 +134,11 @@ function gsearch(c){
  // se não houver referência, mostrar apenas uma sugestão calculada.
  const hasNotes=sh=>Array.isArray(sh.f)&&sh.f.length===6&&sh.f.some(f=>f>=0)&&sh.f.some(f=>f>0);
  const verifiedCustom=out.find(hasNotes);
- if(verifiedCustom)return [verifiedCustom];
- if(validRef&&hasNotes(validRef))return [validRef];
+ const selected=[];
+ if(verifiedCustom)selected.push(verifiedCustom);
+ // Quando existe uma forma móvel de pestana validada, mostrá-la como segunda opção.
+ if(validRef&&hasNotes(validRef)&&!selected.some(x=>x.f.join(',')===validRef.f.join(',')))selected.push(validRef);
+ if(selected.length)return selected;
  const possible=found.find(hasNotes);
  return possible?[possible]:[];
 }
