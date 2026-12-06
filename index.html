@@ -189,7 +189,7 @@ function fretSVG(sh){
 function pianoSVG(notes){
  const min=Math.min(...notes),max=Math.max(...notes);
  let start=Math.max(24,Math.floor((min-12)/12)*12),end=start+35;
- if(max>end){start=Math.min(60,Math.floor((max-35)/12)*12);end=start+35;}
+ if(max>end){start=Math.max(24,Math.min(60,Math.floor((max-35)/12)*12));end=start+35;}
  const white=[];for(let p=start;p<=end;p++)if(![1,3,6,8,10].includes(p%12))white.push(p);
  let s='<svg class="diagram" viewBox="0 0 '+(white.length*28)+' 125" role="img" aria-label="Teclado com as notas exatas da inversão destacadas">';
  white.forEach((p,i)=>{const hit=notes.includes(p);s+=`<rect x="${i*28}" y="0" width="28" height="112" rx="2" fill="${hit?'#83e4c1':'#f5f7f4'}" stroke="#788991"/>`;if(hit)s+=`<text x="${i*28+14}" y="104" text-anchor="middle" fill="#10231d" font-size="8" font-weight="bold">${nt(p)}</text>`;});
