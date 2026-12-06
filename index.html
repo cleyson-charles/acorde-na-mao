@@ -61,7 +61,7 @@ function expandTensions(){
  }
 }
 expandTensions();
-function parse(raw){let s=raw.trim().replace(/♯/g,'#').replace(/♭/g,'b').replace(/\s/g,'');let m=s.match(/^([A-Ga-g])([#b]?)(.*)$/);if(!m)throw Error('Cifra inválida. Exemplos: Dm7, C7M, Em7(#5), Bb9.');let rt=m[1].toUpperCase()+m[2],root=FLAT[rt]||rt,ri=N.indexOf(root),sf=m[3].replace(/[()]/g,'').replace(/(\d+)([b#])/g,'$2$1');sf=A[sf]??sf;if(ri<0)throw Error('Nota fundamental inválida.');if(!(sf in F))throw Error('Ainda não reconheço essa cifra: '+s+'.');let iv=F[sf],pcs=[...new Set(iv.map(x=>(ri+x)%12))];return{raw:s,root,ri,sf,iv,pcs};}
+function parse(raw){let s=raw.trim().replace(/♯/g,'#').replace(/♭/g,'b').replace(/\s/g,'');let m=s.match(/^([A-Ga-g])([#b]?)(.*)$/);if(!m)throw Error('Cifra inválida. Exemplos: Dm7, C7M, Em7(#5), Bb9.');let rt=m[1].toUpperCase()+m[2],root=FLAT[rt]||rt,ri=N.indexOf(root),sf=m[3].replace(/[()]/g,'').replace(/13b$/,'b13').replace(/13#$/,'#13');sf=A[sf]??sf;if(ri<0)throw Error('Nota fundamental inválida.');if(!(sf in F))throw Error('Ainda não reconheço essa cifra: '+s+'.');let iv=F[sf],pcs=[...new Set(iv.map(x=>(ri+x)%12))];return{raw:s,root,ri,sf,iv,pcs};}
 const pc=x=>(x%12+12)%12,nt=x=>N[pc(x)],pt=x=>PT[pc(x)];
 let adminShapes={};
 async function loadAdminShapes(){try{const r=await fetch('./chords.json?'+Date.now());if(r.ok)adminShapes=await r.json();}catch(e){adminShapes={};}}
