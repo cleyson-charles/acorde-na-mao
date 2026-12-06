@@ -29,6 +29,38 @@ const N=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],PT=['Dó','Dó♯
 const F={'':[0,4,7],m:[0,3,7],5:[0,7],dim:[0,3,6],dim7:[0,3,6,9],aug:[0,4,8],7:[0,4,7,10],maj7:[0,4,7,11],m7:[0,3,7,10],mMaj7:[0,3,7,11],m7b5:[0,3,6,10],sus2:[0,2,7],sus4:[0,5,7], '7sus4':[0,5,7,10],6:[0,4,7,9],m6:[0,3,7,9],add9:[0,2,4,7],madd9:[0,2,3,7],9:[0,2,4,7],maj9:[0,2,4,7,11],m9:[0,2,3,7],11:[0,4,5,7,10],m11:[0,3,5,7,10],13:[0,4,7,9,10],maj13:[0,4,7,9,11],m13:[0,3,7,9,10],'7b9':[0,1,4,7,10],'7#9':[0,3,4,7,10],'7#5':[0,4,8,10],'7b5':[0,4,6,10],'m7#5':[0,3,8,10],'9sus4':[0,2,5,7,10],'7add11':[0,4,5,7,10],'7#11':[0,4,6,7,10],'7b13':[0,4,7,8,10],'maj7#5':[0,4,8,11],'maj7b5':[0,4,6,11],'m9b5':[0,2,3,6,10],'mMaj9':[0,2,3,7,11],'6add9':[0,2,4,7,9],'maj7add9':[0,2,4,7,11],'maj7add13':[0,4,7,9,11],'maj7#11':[0,4,6,7,11],'maj7b13':[0,4,7,8,11],'add13':[0,4,7,9],'madd13':[0,3,7,9],'mb9':[0,1,3,7],'mb11':[0,3,4,7],'mb13':[0,3,7,8],m7b13:[0,3,7,8,10],'7add9':[0,2,4,7,10],'7add13':[0,4,7,9,10],'7b11':[0,4,5,7,10],'7b9#11':[0,1,4,6,7,10],'7#9#11':[0,3,4,6,7,10],'7b9b13':[0,1,4,7,8,10],'7#9b13':[0,3,4,7,8,10],'7#11b13':[0,4,6,7,8,10],'7#5b9':[0,1,4,8,10],'7#5#9':[0,3,4,8,10],'7b5b9':[0,1,4,6,10],'7b5#9':[0,3,4,6,10]};
 const A={'M':'maj7','M7':'maj7','7M':'maj7','7M9':'maj9','M9':'maj9','7M13':'maj13','M13':'maj13','79':'7add9','7/9':'7add9','713':'7add13','7/13':'7add13','711':'7add11','7/11':'7add11','m(b9)':'mb9','m(b11)':'mb11','m(b13)':'mb13','M7(9)':'maj7add9','M7(13)':'maj7add13','M7(#11)':'maj7#11','M7(b13)':'maj7b13','min':'m','min7':'m7','-':'m','-7':'m7','°':'dim','°7':'dim7','o':'dim','o7':'dim7','ø':'m7b5','ø7':'m7b5','+':'aug','sus':'sus4','m(maj7)':'mMaj7'};
 const L={'':'maior',m:'menor',5:'power chord',dim:'diminuto',dim7:'diminuto com sétima diminuta',aug:'aumentado',7:'com sétima menor',maj7:'maior com sétima maior',m7:'menor com sétima menor',mMaj7:'menor com sétima maior',m7b5:'meio-diminuto',sus2:'suspenso de segunda',sus4:'suspenso de quarta','7sus4':'sétima suspenso',6:'com sexta',m6:'menor com sexta',add9:'com nona adicionada',madd9:'menor com nona adicionada',9:'com nona',maj9:'maior com nona',m9:'menor com nona',11:'com décima primeira',m11:'menor com décima primeira',13:'com décima terceira',maj13:'maior com décima terceira',m13:'menor com décima terceira','7b9':'sétima com nona bemol','7#9':'sétima com nona aumentada','7#5':'sétima com quinta aumentada','7b5':'sétima com quinta diminuta','m7#5':'menor com quinta aumentada','9sus4':'nona suspensa','7add11':'sétima com décima primeira','7#11':'sétima com décima primeira aumentada','7b13':'sétima com décima terceira bemol','maj7#5':'maior com quinta aumentada','maj7b5':'maior com quinta diminuta','m9b5':'menor com nona e quinta diminuta','mMaj9':'menor com sétima maior e nona','6add9':'com sexta e nona',maj7add9:'maior com sétima maior e nona',maj7add13:'maior com sétima maior e décima terceira','maj7#11':'maior com sétima maior e décima primeira aumentada',maj7b13:'maior com sétima maior e décima terceira bemol',add13:'maior com décima terceira',madd13:'menor com décima terceira',mb9:'menor com nona bemol',mb11:'menor com décima primeira bemol',mb13:'menor com décima terceira bemol',m7b13:'menor com sétima menor e décima terceira bemol','7add9':'dominante com nona','7add13':'dominante com décima terceira','7b11':'dominante com décima primeira bemol','7b9#11':'dominante com nona bemol e décima primeira aumentada','7#9#11':'dominante com nona aumentada e décima primeira aumentada','7b9b13':'dominante com nona bemol e décima terceira bemol','7#9b13':'dominante com nona aumentada e décima terceira bemol','7#11b13':'dominante com décima primeira aumentada e décima terceira bemol','7#5b9':'dominante com quinta aumentada e nona bemol','7#5#9':'dominante com quinta aumentada e nona aumentada','7b5b9':'dominante com quinta diminuta e nona bemol','7b5#9':'dominante com quinta diminuta e nona aumentada'};
+
+function expandTensions(){
+ const variants=[['9',2],['b9',1],['#9',3],['11',5],['b11',4],['#11',6],['13',9],['b13',8],['#13',10]];
+ const families=[
+  {key:'',base:[0,4,7],label:'maior'},
+  {key:'maj7',base:[0,4,7,11],label:'maior com sétima maior'},
+  {key:'m',base:[0,3,7],label:'menor'},
+  {key:'m7',base:[0,3,7,10],label:'menor com sétima menor'},
+  {key:'7',base:[0,4,7,10],label:'dominante'}
+ ];
+ const order=['9','b9','#9','11','b11','#11','13','b13','#13'];
+ for(const family of families){
+  for(let mask=1;mask<8;mask++){
+   const groups=[];
+   for(let i=0;i<3;i++)if(mask&(1<<i))groups.push(variants.slice(i*3,i*3+3).map(v=>({group:i,token:v[0],interval:v[1]})));
+   const build=(idx,selected)=>{
+    if(idx===groups.length){
+     const suffix=selected.map(x=>x.token).sort((x,y)=>order.indexOf(x)-order.indexOf(y)).join('');
+     const key=family.key+suffix;
+     if(F[key])return;
+     F[key]=[...new Set([...family.base,...selected.map(x=>x.interval)])].sort((x,y)=>x-y);
+     const names={9:'nona',b9:'nona bemol','#9':'nona aumentada',11:'décima primeira',b11:'décima primeira bemol','#11':'décima primeira aumentada',13:'décima terceira',b13:'décima terceira bemol','#13':'décima terceira aumentada'};
+     L[key]=family.label+' com '+selected.map(x=>names[x.token]).join(' e ');
+     return;
+    }
+    for(const choice of groups[idx])build(idx+1,[...selected,choice]);
+   };
+   build(0,[]);
+  }
+ }
+}
+expandTensions();
 function parse(raw){let s=raw.trim().replace(/♯/g,'#').replace(/♭/g,'b').replace(/\s/g,'');let m=s.match(/^([A-Ga-g])([#b]?)(.*)$/);if(!m)throw Error('Cifra inválida. Exemplos: Dm7, C7M, Em7(#5), Bb9.');let rt=m[1].toUpperCase()+m[2],root=FLAT[rt]||rt,ri=N.indexOf(root),sf=m[3].replace(/[()]/g,'').replace(/(\d+)([b#])/g,'$2$1');sf=A[sf]??sf;if(ri<0)throw Error('Nota fundamental inválida.');if(!(sf in F))throw Error('Ainda não reconheço essa cifra: '+s+'.');let iv=F[sf],pcs=[...new Set(iv.map(x=>(ri+x)%12))];return{raw:s,root,ri,sf,iv,pcs};}
 const pc=x=>(x%12+12)%12,nt=x=>N[pc(x)],pt=x=>PT[pc(x)];
 let adminShapes={};
