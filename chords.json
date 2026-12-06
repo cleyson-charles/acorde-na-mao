@@ -492,7 +492,7 @@
         2,
         3,
         1,
-        0
+        -1
       ],
       "fingers": [
         0,
@@ -505,7 +505,7 @@
       "barres": [],
       "first": 1,
       "rootbass": true,
-      "score": -500
+      "score": -200
     }
   ],
   "F|7": [
