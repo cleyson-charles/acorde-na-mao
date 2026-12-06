@@ -78,7 +78,7 @@ function fretSVG(sh){
   if(g.js.length>1&&g.f>=start&&g.f<start+4){
    g.js.forEach(j=>barreStrings.add(j));
    const x=x0+(start+3.5-g.f)*dx,y1=y0+Math.min(...g.js)*dy,y2=y0+Math.max(...g.js)*dy,mid=(y1+y2)/2;
-   s+=`<rect x="${x-8}" y="${y1-9}" width="16" height="${y2-y1+18}" rx="8" fill="#83e4c1"/><text x="${x}" y="${mid+3.5}" text-anchor="middle" fill="#10332c" font-size="10" font-weight="bold">1</text>`;
+   s+=`<rect x="${x-8}" y="${y1-9}" width="16" height="${y2-y1+18}" rx="8" fill="#83e4c1"/><text x="${x}" y="${mid+3.5}" text-anchor="middle" fill="#10332c" font-size="10" font-weight="bold">${sh.fingers[g.js[0]]||1}</text>`;
   }
  });
  sh.f.forEach((f,j)=>{
