@@ -44,12 +44,37 @@ function gsearch(c){
  return out;
 }
 function fretSVG(sh){
- const x0=42,y0=35,dx=48,dy=31,fs=sh.f.filter(f=>f>0),start=fs.length?Math.min(...fs):1;
- let s='<svg class="diagram" viewBox="0 0 340 190" role="img" aria-label="Diagrama de violão: seis cordas, casas e dedos">';
- for(let j=0;j<6;j++){const x=x0+j*dx,f=sh.f[j],nm=['E','A','D','G','B','E'][j];s+=`<text x="${x}" y="13" text-anchor="middle" fill="#aabac1" font-size="10">${nm}</text>`;if(f<0)s+=`<text x="${x}" y="29" text-anchor="middle" fill="#f5cb80" font-size="15" font-weight="bold">×</text>`;else if(f===0)s+=`<circle cx="${x}" cy="24" r="5" fill="none" stroke="#83e4c1" stroke-width="2"/>`;s+=`<line x1="${x}" y1="${y0}" x2="${x}" y2="${y0+4*dy}" stroke="#91a4ad" stroke-width="${j===0?2.5:1.2}"/>`;}
- for(let k=0;k<=4;k++){const y=y0+k*dy;s+=`<line x1="${x0}" y1="${y}" x2="${x0+5*dx}" y2="${y}" stroke="#71858e" stroke-width="${k===0&&start===1?4:1.2}"/>`;if(k<4)s+=`<text x="15" y="${y+dy/2+4}" fill="#aabac1" font-size="10">${start+k}</text>`;}
- (sh.barres||[]).forEach(g=>{if(g.js.length>1&&g.f>=start&&g.f<start+4){const y=y0+(g.f-start+.5)*dy,x1=x0+Math.min(...g.js)*dx,x2=x0+Math.max(...g.js)*dx;s+=`<rect x="${x1-8}" y="${y-7}" width="${x2-x1+16}" height="14" rx="7" fill="#83e4c1"/>`;}});
- sh.f.forEach((f,j)=>{if(f>0&&f>=start&&f<start+4){const x=x0+j*dx,y=y0+(f-start+.5)*dy,n=sh.fingers[j]||1;s+=`<circle cx="${x}" cy="${y}" r="10" fill="#83e4c1" stroke="#102b2d"/><text x="${x}" y="${y+3.5}" text-anchor="middle" fill="#10332c" font-size="10" font-weight="bold">${n}</text>`;}});
+ const x0=66,y0=30,dx=46,dy=30,fs=sh.f.filter(f=>f>0),start=fs.length?Math.min(...fs):1;
+ let s='<svg class="diagram" viewBox="0 0 300 220" role="img" aria-label="Diagrama horizontal de violão com seis cordas, trastes verticais e dedos">';
+ const names=['E','A','D','G','B','E'];
+ for(let j=0;j<6;j++){
+  const y=y0+j*dy,f=sh.f[j];
+  s+=`<text x="12" y="${y+4}" fill="#aabac1" font-size="11" font-weight="700">${names[j]}</text>`;
+  if(f<0)s+=`<text x="48" y="${y+5}" text-anchor="middle" fill="#f5cb80" font-size="16" font-weight="bold">×</text>`;
+  else if(f===0)s+=`<circle cx="48" cy="${y}" r="5" fill="none" stroke="#83e4c1" stroke-width="2"/>`;
+  s+=`<line x1="${x0}" y1="${y}" x2="${x0+4*dx}" y2="${y}" stroke="#91a4ad" stroke-width="${j===0?2.2:1.4}"/>`;
+ }
+ for(let k=0;k<=4;k++){
+  const x=x0+k*dx;
+  s+=`<line x1="${x}" y1="${y0}" x2="${x}" y2="${y0+5*dy}" stroke="#71858e" stroke-width="${k===0&&start===1?4:1.4}"/>`;
+ }
+ if(start>1)s+=`<text x="${x0-12}" y="${y0+5*dy+17}" fill="#aabac1" font-size="11" text-anchor="middle">casa ${start}</text>`;
+ (sh.barres||[]).forEach(g=>{
+  if(g.js.length>1&&g.f>=start&&g.f<start+4){
+   const x=x0+(g.f-start+.5)*dx,y1=y0+Math.min(...g.js)*dy,y2=y0+Math.max(...g.js)*dy;
+   s+=`<rect x="${x-7}" y="${y1-8}" width="14" height="${y2-y1+16}" rx="7" fill="#83e4c1"/>`;
+  }
+ });
+ sh.f.forEach((f,j)=>{
+  if(f>0&&f>=start&&f<start+4){
+   const x=x0+(f-start+.5)*dx,y=y0+j*dy,n=sh.fingers[j]||1;
+   s+=`<circle cx="${x}" cy="${y}" r="10" fill="#83e4c1" stroke="#102b2d" stroke-width="1"/><text x="${x}" y="${y+3.5}" text-anchor="middle" fill="#10332c" font-size="10" font-weight="bold">${n}</text>`;
+  }
+ });
+ for(let k=0;k<4;k++){
+  const x=x0+(k+.5)*dx;
+  s+=`<text x="${x}" y="${y0+5*dy+17}" text-anchor="middle" fill="#aabac1" font-size="10">${start+k}</text>`;
+ }
  return s+'</svg>';
 }
 function pianoSVG(notes){let start=48,end=83,white=[];for(let p=start;p<=end;p++)if(![1,3,6,8,10].includes(p%12))white.push(p);let s='<svg class="diagram" viewBox="0 0 '+(white.length*28)+' 125" role="img" aria-label="Teclado com notas destacadas">';white.forEach((p,i)=>{let hit=notes.some(n=>pc(n)===pc(p));s+=`<rect x="${i*28}" y="0" width="28" height="112" rx="2" fill="${hit?'#83e4c1':'#f5f7f4'}" stroke="#788991"/>`;if(hit)s+=`<text x="${i*28+14}" y="104" text-anchor="middle" fill="#10231d" font-size="8" font-weight="bold">${nt(p)}</text>`;});let wi=0;for(let p=start;p<=end;p++){if([1,3,6,8,10].includes(p%12)){let hit=notes.some(n=>pc(n)===pc(p));s+=`<rect x="${wi*28-8}" y="0" width="17" height="68" rx="2" fill="${hit?'#239b76':'#172831'}" stroke="#050b0f"/>`;}else wi++;}return s+'</svg>';}
