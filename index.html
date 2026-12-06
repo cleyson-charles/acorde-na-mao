@@ -87,14 +87,11 @@ function gsearch(c){
    const f=[-1,fret,fret+2,fret+2,fret+1,fret];
    addRef(root,'m',f,[0,1,3,4,2,1],fret,[1,2,3,4,5],fret);
  });
- // E-form major/minor examples from the booklet: F and F#m; transpose across the neck.
- roots.forEach((root,i)=>{
-   const fret=i===0?8:i===1?9:i===2?10:i===3?11:i===4?0:i===5?1:i===6?2:i===7?3:i===8?4:i===9?5:i===10?6:7;
-   if(fret>0){
-     addRef(root,'', [fret,fret+2,fret+2,fret+1,fret,fret],[1,3,4,2,1,1],fret,[0,1,2,3,4,5],fret);
-     addRef(root,'m',[fret,fret+2,fret+2,fret,fret,fret],[1,3,4,1,1,1],fret,[0,1,2,3,4,5],fret);
-   }
- });
+ // E-form major F and E-form minor F#m, Gm and G#m as shown/indicated by the booklet's movable pattern.
+ addRef('F','',[1,3,3,2,1,1],[1,3,4,2,1,1],1,[0,1,2,3,4,5],1);
+ addRef('F#','m',[2,4,4,2,2,2],[1,3,4,1,1,1],2,[0,1,2,3,4,5],2);
+ addRef('G','m',[3,5,5,3,3,3],[1,3,4,1,1,1],3,[0,1,2,3,4,5],3);
+ addRef('G#','m',[4,6,6,4,4,4],[1,3,4,1,1,1],4,[0,1,2,3,4,5],4);
  const ref=barreRef[c.root+'|'+c.sf];
  if(ref){
    const actual=ref.f.map((f,i)=>f<0?null:pc(T[i]+f)).filter(x=>x!==null);
