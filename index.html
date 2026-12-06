@@ -30,9 +30,8 @@ function gsearch(c){
     const bass=cur.findIndex(f=>f>=0),rootbass=bass>=0&&pc(T[bass]+cur[bass])===c.ri,key=cur.join(',');
     if(seen.has(key))return;seen.add(key);
     const fingers=Array(6).fill(0),barreGroups=[];
-    const special=groups.find(g=>g.f===1&&g.js.length===2&&g.js[0]===4&&g.js[1]===5);
-    const broad=groups.filter(g=>g.js.length>=3).sort((a,b)=>b.js.length-a.js.length||a.f-b.f);
-    let chosen=special?[special]:broad.slice(0,1);
+    const broad=groups.filter(g=>g.js.length>=2).sort((a,b)=>b.js.length-a.js.length||a.f-b.f);
+    let chosen=broad.slice(0,1);
     const unitCount=()=>cur.filter(f=>f>0).length+chosen.reduce((n,g)=>n-(g.js.length-1),0);
     const extra=groups.filter(g=>g.js.length>=2&&!chosen.includes(g)).sort((a,b)=>b.js.length-a.js.length||a.f-b.f);
     while(unitCount()>4&&extra.length)chosen.push(extra.shift());
@@ -42,7 +41,11 @@ function gsearch(c){
     if(units.length>4)return;
     units.sort((a,b)=>a.f-b.f||a.js[0]-b.js[0]);
     units.forEach((u,k)=>u.js.forEach(j=>fingers[j]=k+1));
-    const score=groups.length*2.7+(mx-mn)*1.1+mx*1.5+cur.filter(f=>f<0).length*2.5-cur.filter(f=>f===0).length*1.2+(rootbass?0:12)+((6-pitches.length)*.7);
+    // Reuse the same finger for adjacent notes on the same fret only when they form a real barre.
+    // Keep all finger numbers within the four-finger limit.
+    const sounding=cur.filter(f=>f>=0).length;
+    const distinctNotes=new Set(pitches).size;
+    const score=groups.length*2.4+(mx-mn)*1.15+mx*1.35+cur.filter(f=>f<0).length*3.2-cur.filter(f=>f===0).length*1.65+(rootbass?0:10)+((6-sounding)*1.15)+((c.pcs.length-distinctNotes)*5);
     found.push({f:cur.slice(),fingers,barres:barreGroups,first:mn||1,rootbass,score});return;
    }
    for(const f of opts[i]){const nlo=f>0?Math.min(lo,f):lo,nhi=f>0?Math.max(hi,f):hi;if(nhi-nlo>3)continue;cur[i]=f;walk(i+1,nlo,nhi);}
