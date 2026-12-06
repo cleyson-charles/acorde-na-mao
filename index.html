@@ -113,14 +113,20 @@ function gsearch(c){
  addRef('G','m',[3,5,5,3,3,3],[1,3,4,1,1,1],3,[0,1,2,3,4,5],3);
  addRef('G#','m',[4,6,6,4,4,4],[1,3,4,1,1,1],4,[0,1,2,3,4,5],4);
  const ref=barreRef[c.root+'|'+c.sf];
+ let validRef=null;
  if(ref){
    const actual=ref.f.map((f,i)=>f<0?null:pc(T[i]+f)).filter(x=>x!==null);
-   if([...new Set(actual)].sort((a,b)=>a-b).join(',')===c.pcs.slice().sort((a,b)=>a-b).join(','))return [ref];
+   if([...new Set(actual)].sort((a,b)=>a-b).join(',')===c.pcs.slice().sort((a,b)=>a-b).join(','))validRef=ref;
  }
  const extended=new Set(['add9','madd9','9','maj9','m9','11','m11','13','maj13','m13','7b9','7#9','9sus4','7add11','7#11','7b13','m9b5','mMaj9','6add9']);
  const two=new Set(['','m','5','aug','sus2','sus4','dim','dim7','m7b5']);
  const wanted=extended.has(c.sf)?4:(two.has(c.sf)?2:3);
- for(const x of found){const region=x.first===1?'open':Math.floor((x.first-1)/3);if(out.some(y=>y.f.join(',')===x.f.join(',')))continue;if(out.filter(y=>(y.first===1?'open':Math.floor((y.first-1)/3))===region).length)continue;if(out.some(y=>y.f.filter((f,i)=>f!==x.f[i]).length<2))continue;out.push(x);if(out.length===wanted)break;}
+ // Keep an open-position voicing first whenever one exists, then add the validated movable barre reference.
+ if(validRef){
+   const open=found.find(x=>x.first===1);
+   if(open)out.push(open);
+   if(!out.some(x=>x.f.join(',')===validRef.f.join(',')))out.push(validRef);
+ }
  for(const x of found){if(out.length===wanted)break;if(!out.some(y=>y.f.join(',')===x.f.join(','))&&!out.some(y=>y.f.filter((f,i)=>f!==x.f[i]).length<2))out.push(x);}
  return out;
 }
