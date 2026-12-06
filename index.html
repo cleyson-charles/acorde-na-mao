@@ -29,18 +29,32 @@ function gsearch(c){
     if(groups.length>4)return;
     const bass=cur.findIndex(f=>f>=0),rootbass=bass>=0&&pc(T[bass]+cur[bass])===c.ri,key=cur.join(',');
     if(seen.has(key))return;seen.add(key);
-    const fingers=Array(6).fill(0);
-    const barreGroups=groups.filter(g=>g.js.length>1).sort((a,b)=>a.f-b.f);let nextFinger=2;if(barreGroups.length){barreGroups[0].js.forEach(j=>fingers[j]=1);}groups.filter(g=>!barreGroups.includes(g)).sort((a,b)=>a.f-b.f||a.js[0]-b.js[0]).forEach(g=>{g.js.forEach(j=>fingers[j]=Math.min(nextFinger,4));nextFinger++;});
+    const fingers=Array(6).fill(0),barreGroups=[];
+    const special=groups.find(g=>g.f===1&&g.js.length===2&&g.js[0]===4&&g.js[1]===5);
+    const broad=groups.filter(g=>g.js.length>=3).sort((a,b)=>b.js.length-a.js.length||a.f-b.f);
+    let chosen=special?[special]:broad.slice(0,1);
+    const unitCount=()=>cur.filter(f=>f>0).length+chosen.reduce((n,g)=>n-(g.js.length-1),0);
+    const extra=groups.filter(g=>g.js.length>=2&&!chosen.includes(g)).sort((a,b)=>b.js.length-a.js.length||a.f-b.f);
+    while(unitCount()>4&&extra.length)chosen.push(extra.shift());
+    const units=[];
+    chosen.forEach(g=>{barreGroups.push(g);units.push({f:g.f,js:g.js});});
+    for(let j=0;j<6;j++)if(cur[j]>0&&!chosen.some(g=>g.js.includes(j)))units.push({f:cur[j],js:[j]});
+    if(units.length>4)return;
+    units.sort((a,b)=>a.f-b.f||a.js[0]-b.js[0]);
+    units.forEach((u,k)=>u.js.forEach(j=>fingers[j]=k+1));
     const score=groups.length*2.7+(mx-mn)*1.1+mx*1.5+cur.filter(f=>f<0).length*2.5-cur.filter(f=>f===0).length*1.2+(rootbass?0:12)+((6-pitches.length)*.7);
-    found.push({f:cur.slice(),fingers,barres:groups.filter(g=>g.js.length>1),first:mn||1,rootbass,score});return;
+    found.push({f:cur.slice(),fingers,barres:barreGroups,first:mn||1,rootbass,score});return;
    }
    for(const f of opts[i]){const nlo=f>0?Math.min(lo,f):lo,nhi=f>0?Math.max(hi,f):hi;if(nhi-nlo>3)continue;cur[i]=f;walk(i+1,nlo,nhi);}
   }
   walk(0,99,0);
  }
  found.sort((a,b)=>a.score-b.score);const out=[];
- for(const x of found){const region=x.first===1?'open':Math.floor((x.first-1)/3);if(out.some(y=>y.f.join(',')===x.f.join(',')))continue;if(out.filter(y=>(y.first===1?'open':Math.floor((y.first-1)/3))===region).length)continue;if(out.some(y=>y.f.filter((f,i)=>f!==x.f[i]).length<2))continue;out.push(x);if(out.length===3)break;}
- for(const x of found){if(out.length===3)break;if(!out.some(y=>y.f.join(',')===x.f.join(',')))out.push(x);}
+ const extended=new Set(['add9','madd9','9','maj9','m9','11','m11','13','maj13','m13','7b9','7#9','9sus4','7add11','7#11','7b13','m9b5','mMaj9','6add9']);
+ const two=new Set(['','m','5','aug','sus2','sus4','dim','dim7','m7b5']);
+ const wanted=extended.has(c.sf)?4:(two.has(c.sf)?2:3);
+ for(const x of found){const region=x.first===1?'open':Math.floor((x.first-1)/3);if(out.some(y=>y.f.join(',')===x.f.join(',')))continue;if(out.filter(y=>(y.first===1?'open':Math.floor((y.first-1)/3))===region).length)continue;if(out.some(y=>y.f.filter((f,i)=>f!==x.f[i]).length<2))continue;out.push(x);if(out.length===wanted)break;}
+ for(const x of found){if(out.length===wanted)break;if(!out.some(y=>y.f.join(',')===x.f.join(','))&&!out.some(y=>y.f.filter((f,i)=>f!==x.f[i]).length<2))out.push(x);}
  return out;
 }
 function fretSVG(sh){
