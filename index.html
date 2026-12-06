@@ -43,11 +43,22 @@ function gsearch(c){
     if(units.length>4)return;
     units.sort((a,b)=>a.f-b.f||a.js[0]-b.js[0]);
     units.forEach((u,k)=>u.js.forEach(j=>fingers[j]=k+1));
-    // Reuse the same finger for adjacent notes on the same fret only when they form a real barre.
-    // Keep all finger numbers within the four-finger limit.
+    // Fingerings explicitly shown in the user's teaching booklet (pages 5–11).
+    const refFingerings={
+     '0,2,2,0,0,0':[0,2,3,0,0,0],        // Em
+     '-1,0,2,2,1,0':[0,0,2,3,1,0],       // Am
+     '-1,-1,0,2,3,1':[0,0,0,2,3,1],      // Dm
+     '-1,3,2,0,1,0':[0,3,2,0,1,0],       // C
+     '0,2,2,1,0,0':[0,2,3,1,0,0],        // E
+     '3,2,0,0,0,1':[3,2,0,0,0,1],        // G7
+     '-1,0,2,0,2,0':[0,0,1,0,2,0],       // A7
+     '-1,-1,0,2,1,2':[0,0,0,2,1,3],      // D7
+     '0,-1,0,1,0,0':[0,0,0,1,0,0]       // E7
+    };
+    if(refFingerings[cur.join(',')])for(let j=0;j<6;j++)fingers[j]=refFingerings[cur.join(',')][j];
     const sounding=cur.filter(f=>f>=0).length;
     const distinctNotes=new Set(pitches).size;
-    const score=groups.length*2.4+(mx-mn)*1.15+mx*1.35+cur.filter(f=>f<0).length*3.2-cur.filter(f=>f===0).length*1.65+(rootbass?0:10)+((6-sounding)*1.15)+((c.pcs.length-distinctNotes)*5);
+    const score=groups.length*2.4+(mx-mn)*1.15+mx*2.4+cur.filter(f=>f<0).length*3.2-cur.filter(f=>f===0).length*1.65+(rootbass?0:10)+((6-sounding)*1.15)+((c.pcs.length-distinctNotes)*5);
     found.push({f:cur.slice(),fingers,barres:barreGroups,first:mn||1,rootbass,score});return;
    }
    for(const f of opts[i]){const nlo=f>0?Math.min(lo,f):lo,nhi=f>0?Math.max(hi,f):hi;if(nhi-nlo>3)continue;cur[i]=f;walk(i+1,nlo,nhi);}
