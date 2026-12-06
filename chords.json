@@ -21,6 +21,36 @@
       "first": 1,
       "rootbass": true,
       "score": -500
+    },
+    {
+      "f": [
+        -1,
+        7,
+        9,
+        9,
+        8,
+        7
+      ],
+      "fingers": [
+        0,
+        1,
+        3,
+        4,
+        2,
+        1
+      ],
+      "barres": [
+        {
+          "f": 7,
+          "js": [
+            1,
+            5
+          ]
+        }
+      ],
+      "first": 7,
+      "rootbass": true,
+      "score": -490
     }
   ],
   "A|m": [
