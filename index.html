@@ -133,7 +133,7 @@ function gsearch(c){
  // Keep an open-position voicing first whenever one exists, then add the validated movable barre reference.
  if(validRef){
    const open=found.find(x=>x.first===1);
-   if(open)out.push(open);
+   if(open&&!out.some(x=>x.f.join(',')===open.f.join(',')))out.push(open);
    if(!out.some(x=>x.f.join(',')===validRef.f.join(',')))out.push(validRef);
  }
  for(const x of found){if(out.length>=wanted)break;if(!out.some(y=>y.f.join(',')===x.f.join(','))&&!out.some(y=>y.f.filter((f,i)=>f!==x.f[i]).length<2))out.push(x);}
