@@ -121,6 +121,15 @@ function gsearch(c){
  const extended=new Set(['add9','madd9','9','maj9','m9','11','m11','13','maj13','m13','7b9','7#9','9sus4','7add11','7#11','7b13','m9b5','mMaj9','6add9']);
  const two=new Set(['','m','5','aug','sus2','sus4','dim','dim7','m7b5']);
  const wanted=extended.has(c.sf)?4:(two.has(c.sf)?2:3);
+ // Correções manuais salvas no catálogo têm prioridade sobre as formas calculadas.
+ const saved=adminShapes[c.root+'|'+c.sf];
+ const custom=Array.isArray(saved)?saved:(saved?[saved]:[]);
+ for(const sh of custom){
+   if(!sh||!Array.isArray(sh.f)||sh.f.length!==6||!Array.isArray(sh.fingers)||sh.fingers.length!==6)continue;
+   const actual=sh.f.map((f,i)=>f<0?null:pc(T[i]+f)).filter(x=>x!==null);
+   if([...new Set(actual)].sort((a,b)=>a-b).join(',')!==c.pcs.slice().sort((a,b)=>a-b).join(','))continue;
+   out.push({...sh,barres:Array.isArray(sh.barres)?sh.barres:[],first:sh.first||Math.min(...sh.f.filter(x=>x>0),1),score:-200});
+ }
  // Keep an open-position voicing first whenever one exists, then add the validated movable barre reference.
  if(validRef){
    const open=found.find(x=>x.first===1);
