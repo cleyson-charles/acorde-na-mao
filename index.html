@@ -31,7 +31,7 @@ function gsearch(c){
     if(seen.has(key))return;seen.add(key);
     const fingers=Array(6).fill(0);
     groups.slice().sort((a,b)=>a.f-b.f||a.js[0]-b.js[0]).forEach((g,k)=>g.js.forEach(j=>fingers[j]=k+1));
-    const score=groups.length*2.7+(mx-mn)*1.1+mx*.18+cur.filter(f=>f<0).length*3.0+(rootbass?0:5)+(pitches.length<5?1:0);
+    const score=groups.length*2.7+(mx-mn)*1.1+mx*1.5+cur.filter(f=>f<0).length*2.5-cur.filter(f=>f===0).length*1.2+(rootbass?0:5)+(pitches.length<5?1:0);
     found.push({f:cur.slice(),fingers,barres:groups.filter(g=>g.js.length>1),first:mn||1,rootbass,score});return;
    }
    for(const f of opts[i]){const nlo=f>0?Math.min(lo,f):lo,nhi=f>0?Math.max(hi,f):hi;if(nhi-nlo>3)continue;cur[i]=f;walk(i+1,nlo,nhi);}
