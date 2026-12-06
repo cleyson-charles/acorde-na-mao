@@ -40,10 +40,10 @@ function gsearch(c){
   const opts=T.map(()=>w===0?[-1,0,1,2,3,4]:[-1,0,w,w+1,w+2,w+3]),cur=Array(6).fill(-1);
   function walk(i,lo,hi){
    if(i===6){
-    const sounding=cur.map((f,j)=>f>=0?j:-1).filter(j=>j>=0);
-    if(!sounding.length)return;
+    const soundingIndices=cur.map((f,j)=>f>=0?j:-1).filter(j=>j>=0);
+    if(!soundingIndices.length)return;
     // Cordas abafadas só podem ficar antes ou depois do bloco tocado, nunca no meio.
-    if(cur.slice(sounding[0],sounding[sounding.length-1]+1).some(f=>f<0))return;
+    if(cur.slice(soundingIndices[0],soundingIndices[soundingIndices.length-1]+1).some(f=>f<0))return;
     const pitches=cur.map((f,j)=>f<0?null:pc(T[j]+f)).filter(x=>x!==null);
     if(pitches.length<Math.max(4,c.pcs.length)||[...new Set(pitches)].sort((a,b)=>a-b).join(',')!==target)return;
     const fs=cur.filter(f=>f>0),mn=fs.length?Math.min(...fs):0,mx=fs.length?Math.max(...fs):0;
