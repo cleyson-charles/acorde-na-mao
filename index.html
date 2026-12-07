@@ -5,7 +5,7 @@
 @media(max-width:520px){#app .panel .suggestions #quick.suffix-quick{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-flow:row!important;gap:4px!important;width:100%!important}#app .panel .suggestions #quick.suffix-quick>button{display:block!important;width:100%!important;min-width:0!important;padding:5px 1px!important;font-size:10px!important;line-height:1.1!important;white-space:nowrap!important}}
 body:not(.authenticated) #home,body:not(.authenticated) #app{display:none!important}
 #adminEntry{display:none!important;margin:8px auto 0;border:0;background:transparent;color:#71838b;font-size:10px;opacity:.45;padding:4px 8px}
-body.authenticated #adminEntry.on{display:block!important}
+body.owner-device #adminEntry.on{display:block!important}
 #adminEntry:active{opacity:1}
 #ownerCodeModal{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:99;display:none;align-items:center;justify-content:center;padding:20px}
 #ownerCodeModal.open{display:flex}
@@ -307,6 +307,7 @@ const SUPABASE_URL='https://uehxinhrimkbzndbccpq.supabase.co';
 const SUPABASE_KEY='sb_publishable_k4mhkS7Dov9IuL6hRrrS9w_WVqpuPq9';
 const authClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const ADMIN_EMAIL='cleysoncharlesdna@gmail.com';
+try{if(localStorage.getItem('acorde_owner_device')==='1')document.body.classList.add('owner-device');}catch(e){}
 function authMessage(message,error=false){$('authMessage').textContent=message;$('authMessage').style.color=error?'#ffb6a9':'#b7f5dd';}
 function showSignedOut(){document.body.classList.remove('authenticated');$('authGate').classList.remove('hidden');$('pendingMessage').classList.add('hidden');$('authLogout').classList.add('hidden');$('requestAccess').classList.remove('hidden');}
 async function checkAppAccess(){
@@ -324,7 +325,9 @@ async function checkAppAccess(){
  }
  document.body.classList.add('authenticated');
  $('authGate').classList.add('hidden');
- $('adminEntry').classList.toggle('on',access.app_role==='admin'&&(user.email||'').toLowerCase()===ADMIN_EMAIL);
+ const isOwner=access.app_role==='admin'&&(user.email||'').toLowerCase()===ADMIN_EMAIL;
+ $('adminEntry').classList.toggle('on',isOwner);
+ if(isOwner){document.body.classList.add('owner-device');try{localStorage.setItem('acorde_owner_device','1');}catch(e){}}
 }
 $('requestAccess').addEventListener('click',async()=>{
  const email=$('accessEmail').value.trim().toLowerCase();
