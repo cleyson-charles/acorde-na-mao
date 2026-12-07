@@ -290,7 +290,10 @@ async function ownerCodeLogin(){
   const {error}=await authClient.auth.verifyOtp({token_hash:result.token_hash,type:'magiclink'});
   if(error)throw error;
   $('ownerCodeMessage').textContent='Acesso liberado!';
-  location.href='./admin/';
+  await checkAppAccess();
+  $('ownerCodeModal').classList.remove('open');
+  $('ownerCodeInput').value='';
+  $('home').scrollIntoView({behavior:'smooth',block:'start'});
  }catch(error){
   $('ownerCodeMessage').style.color='#ffb6a9';
   $('ownerCodeMessage').textContent=error.message||'Não foi possível entrar.';
