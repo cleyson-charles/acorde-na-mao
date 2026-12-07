@@ -1,0 +1,26 @@
+ACORDE NA MAO - COMPLETE BACKUP
+Backup date: 2026-12-07
+Repository: https://github.com/cleyson-charles/acorde-na-mao
+Live app: https://cleyson-charles.github.io/acorde-na-mao/
+
+CONTENTS
+- index.html: app interface and code
+- chords.json: chord library and data
+- assets/: logo files
+- manifest.webmanifest: install/PWA settings
+- sw.js: offline cache
+- .github/workflows/pages.yml: automatic GitHub Pages deployment
+- .nojekyll: Pages configuration
+
+RESTORE
+1. Download and extract this ZIP.
+2. Sign in to GitHub and create a public repository named acorde-na-mao (or another name).
+3. Upload all extracted files and folders, preserving their folder structure.
+4. In Settings > Pages, configure deployment from main branch, root folder, if GitHub Actions is not used.
+5. If you use another repository name, review relative paths and start_url/scope in the manifest before publishing.
+
+IMPORTANT
+- Protect your GitHub account with two-factor authentication.
+- Keep this ZIP in at least two independent places (computer and cloud).
+- Never share GitHub access tokens.
+- This is a snapshot of repository files at backup time. It does not include commit history or private account settings.
