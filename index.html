@@ -270,7 +270,6 @@ document.querySelectorAll('#quick button').forEach(b=>b.addEventListener('click'
 const $=id=>document.getElementById(id);
 
 $('adminEntry').onclick=()=>{
- const {data:{user}} = authClient.auth.getSession ? {data:{user:null}} : {data:{user:null}};
  authClient.auth.getUser().then(({data})=>{
    if(data.user && (data.user.email||'').toLowerCase()===ADMIN_EMAIL){location.href='./admin/';return;}
    $('ownerCodeModal').classList.add('open');$('ownerCodeInput').focus();
