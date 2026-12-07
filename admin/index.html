@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b171e">
+<meta name="robots" content="noindex,nofollow">
+<title>Administração · Acorde na Mão</title>
+<style>
+:root{color-scheme:dark;--bg:#0b171e;--panel:#142630;--line:#304a56;--txt:#f5f8f8;--muted:#aabac1;--mint:#83e4c1;--red:#ffb6a9}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% -5%,#244650,transparent 38%),var(--bg);color:var(--txt);font:15px/1.5 system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:28px 16px 60px}.brand{color:var(--mint);font-size:11px;font-weight:800;letter-spacing:.15em}
+h1{font-size:clamp(28px,7vw,40px);line-height:1.1;margin:8px 0 6px}p{color:var(--muted)}.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:18px;margin-top:16px}
+label{display:block;color:var(--muted);font-size:13px;margin:12px 0 5px}input{width:100%;padding:13px;border-radius:11px;border:1px solid var(--line);background:#09151b;color:white;font-size:16px}
+button{border:1px solid #49665f;background:#1b3931;color:#e3fff4;border-radius:10px;padding:11px 14px;font-weight:750;font-size:14px;cursor:pointer}button:disabled{opacity:.5;cursor:wait}.primary{background:var(--mint);color:#10231d;border-color:var(--mint)}.danger{background:#3a2525;border-color:#704848;color:#ffd8d0}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.muted{color:var(--muted);font-size:13px}.status{margin-top:12px;color:var(--mint);font-size:14px;overflow-wrap:anywhere}.error{color:var(--red)}.hidden{display:none!important}.user{padding:14px 0;border-top:1px solid var(--line)}.user:first-child{border-top:0}.userhead{display:flex;justify-content:space-between;gap:10px;align-items:start;flex-wrap:wrap}.email{font-weight:750;overflow-wrap:anywhere}.pill{font-size:11px;padding:3px 8px;border:1px solid var(--line);border-radius:30px;color:var(--mint)}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+</style>
+</head>
+<body><main>
+<div class="brand">ACORDE NA MÃO · CONTROLE DE ACESSO</div>
+<h1>Painel administrativo</h1>
+<p>Área privada do responsável pelo aplicativo. Aqui você autoriza ou bloqueia contas de consulta.</p>
+
+<section class="card" id="loginCard">
+ <b>Entrar como administrador</b>
+ <p class="muted">Informe seu e-mail. Enviaremos um link de acesso de uso único. Somente a conta administradora cadastrada poderá gerenciar usuários.</p>
+ <label for="email">E-mail</label>
+ <input id="email" type="email" autocomplete="email" placeholder="seu@email.com">
+ <div class="row" style="margin-top:12px"><button class="primary" id="sendLink">Enviar link de acesso</button></div>
+ <div id="loginStatus" class="status" role="status"></div>
+</section>
+
+<section class="card hidden" id="deniedCard">
+ <b>Acesso não autorizado</b>
+ <p>Esta conta não possui permissão de administrador. O painel não libera funções administrativas para usuários comuns.</p>
+ <button id="deniedLogout">Sair</button>
+</section>
+
+<section class="card hidden" id="adminCard">
+ <div class="top"><div><b>Gerenciar usuários</b><div class="muted" id="adminIdentity"></div></div><div class="row"><button id="refresh">Atualizar</button><button id="logout">Sair</button></div></div>
+ <p class="muted">Aprovar libera a consulta. Bloquear ou voltar para pendente remove a autorização. As alterações são validadas no banco de dados.</p>
+ <div id="users"><p class="muted">Carregando usuários…</p></div>
+ <div id="adminStatus" class="status" role="status"></div>
+</section>
+<footer class="muted" style="text-align:center;margin-top:28px">Acorde na Mão · Acesso protegido pelo Supabase</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+ const SUPABASE_URL = "https://uehxinhrimkbzndbccpq.supabase.co";
+ const SUPABASE_KEY = "sb_publishable_k4mhkS7Dov9IuL6hRrrS9w_WVqpuPq9";
+ const ADMIN_EMAIL = "cleysoncharlesdna@gmail.com";
+ const REDIRECT_URL = "https://cleyson-charles.github.io/acorde-na-mao/admin/";
+ const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+ const $ = id => document.getElementById(id);
+ const show = (id, yes) => $(id).classList.toggle("hidden", !yes);
+ const say = (id, msg, error=false) => { $(id).textContent=msg; $(id).classList.toggle("error",error); };
+ const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ let currentUser = null;
+
+ async function sendLink(){
+  const email=$("email").value.trim().toLowerCase();
+  if(!email){say("loginStatus","Informe seu e-mail.",true);return;}
+  if(email!==ADMIN_EMAIL){say("loginStatus","Este painel é reservado ao e-mail administrador.",true);return;}
+  $("sendLink").disabled=true;say("loginStatus","Enviando link de acesso…");
+  const {error}=await client.auth.signInWithOtp({email,options:{emailRedirectTo:REDIRECT_URL,shouldCreateUser:true}});
+  $("sendLink").disabled=false;
+  say("loginStatus",error?error.message:"Se o endereço estiver correto, você receberá um link de acesso. Verifique também o spam.",!!error);
+ }
+ async function logout(){await client.auth.signOut();currentUser=null;show("adminCard",false);show("deniedCard",false);show("loginCard",true);say("loginStatus","Você saiu do painel.");}
+ async function verify(){
+  const {data:{user}}=await client.auth.getUser();
+  currentUser=user;
+  if(!user){show("loginCard",true);show("adminCard",false);show("deniedCard",false);return;}
+  show("loginCard",false);
+  if((user.email||"").toLowerCase()!==ADMIN_EMAIL){show("adminCard",false);show("deniedCard",true);return;}
+  const {data:record,error}=await client.from("app_access").select("email,access_status,app_role").eq("user_id",user.id).maybeSingle();
+  if(error||!record||record.access_status!=="approved"||record.app_role!=="admin"){
+   show("adminCard",false);show("deniedCard",true);return;
+  }
+  show("deniedCard",false);show("adminCard",true);$("adminIdentity").textContent="Conectado como "+user.email;await loadUsers();
+ }
+ async function loadUsers(){
+  say("adminStatus","Buscando contas…");
+  const {data,error}=await client.rpc("admin_list_access");
+  if(error){say("adminStatus",error.message,true);return;}
+  if(!data||!data.length){$("users").innerHTML='<p class="muted">Ainda não há outros usuários cadastrados.</p>';say("adminStatus","Nenhuma conta de terceiros encontrada.");return;}
+  $("users").innerHTML=data.map(u=>{
+   const status=u.access_status==="approved"?"Aprovado":u.access_status==="blocked"?"Bloqueado":"Pendente";
+   const action=u.access_status==="approved"
+    ?'<button class="danger" data-action="blocked" data-id="'+escapeHtml(u.user_id)+'">Revogar acesso</button>'
+    :'<button class="primary" data-action="approved" data-id="'+escapeHtml(u.user_id)+'">Aprovar acesso</button>';
+   const pending=u.access_status!=="pending"?' <button data-action="pending" data-id="'+escapeHtml(u.user_id)+'">Marcar pendente</button>':"";
+   return '<article class="user"><div class="userhead"><div class="email">'+escapeHtml(u.email)+'</div><span class="pill">'+status+'</span></div><div class="muted">Cadastro: '+new Date(u.created_at).toLocaleString("pt-BR")+'</div><div class="actions">'+action+pending+'</div></article>';
+  }).join("");
+  say("adminStatus",data.length+" conta(s) encontrada(s).");
+ }
+ async function setAccess(id,status){
+  say("adminStatus","Salvando alteração…");
+  const {data,error}=await client.rpc("admin_set_access",{target_user_id:id,new_status:status});
+  if(error){say("adminStatus",error.message,true);return;}
+  if(data!==true){say("adminStatus","Nenhuma conta foi alterada.",true);return;}
+  await loadUsers();say("adminStatus","Permissão atualizada.");
+ }
+ $("sendLink").addEventListener("click",sendLink);
+ $("email").addEventListener("keydown",e=>{if(e.key==="Enter")sendLink();});
+ $("logout").addEventListener("click",logout);$("deniedLogout").addEventListener("click",logout);
+ $("refresh").addEventListener("click",loadUsers);
+ $("users").addEventListener("click",e=>{const b=e.target.closest("button[data-action]");if(b)setAccess(b.dataset.id,b.dataset.action);});
+ client.auth.onAuthStateChange((_event)=>{setTimeout(verify,0);});
+ verify();
+})();
+</script>
+</body></html>
