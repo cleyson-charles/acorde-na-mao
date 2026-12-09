@@ -10,9 +10,9 @@
   "description": "Consulta de acordes para violão e teclado.",
   "icons": [
     {
-      "src": "./assets/cleyson-charles-logo.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "./assets/acorde-na-mao-icon.jpg",
+      "sizes": "256x256",
+      "type": "image/jpeg",
       "purpose": "any"
     }
   ]
