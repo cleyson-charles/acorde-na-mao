@@ -142,8 +142,51 @@ expandTensions();
 // Forma explícita para cifras menores com sétima e décima primeira.
 F.m711=F.m711||[0,3,5,7,10];
 L.m711=L.m711||'menor com sétima menor e décima primeira';
-function parse(raw){let s=raw.trim().replace(/♯/g,'#').replace(/♭/g,'b').replace(/\s/g,'');let m=s.match(/^([A-Ga-g])([#b]?)(.*)$/);if(!m)throw Error('Cifra inválida. Exemplos: Dm7, C7M, Em7(#5), Bb9.');let rt=m[1].toUpperCase()+m[2],root=FLAT[rt]||rt,ri=N.indexOf(root),sf=m[3].replace(/[()]/g,'').replace(/(9|11|13)([b#])/g,'$2$1');sf=sf.replace(/^(?:7M|M7)/,'maj7');sf=A[sf]??sf;if(ri<0)throw Error('Nota fundamental inválida.');if(!(sf in F))throw Error('Ainda não reconheço essa cifra: '+s+'.');let iv=F[sf],pcs=[...new Set(iv.map(x=>(ri+x)%12))];return{raw:s,root,ri,sf,iv,pcs};}
-const pc=x=>(x%12+12)%12,nt=x=>N[pc(x)],pt=x=>PT[pc(x)];
+function parse(raw){let s=raw.trim().replace(/♯/g,'#').replace(/♭/g,'b').replace(/\s/g,'');let m=s.match(/^([A-Ga-g])([#b]?)(.*)$/);if(!m)throw Error('Cifra inválida. Exemplos: Dm7, C7M, Em7(#5), Bb9.');let rootSpelling=m[1].toUpperCase()+m[2],root=FLAT[rootSpelling]||rootSpelling,ri=N.indexOf(root),sf=m[3].replace(/[()]/g,'').replace(/(9|11|13)([b#])/g,'$2$1');sf=sf.replace(/^(?:7M|M7)/,'maj7');sf=A[sf]??sf;if(ri<0)throw Error('Nota fundamental inválida.');if(!(sf in F))throw Error('Ainda não reconheço essa cifra: '+s+'.');let iv=F[sf],pcs=[...new Set(iv.map(x=>(ri+x)%12))];return{raw:s,root,rootSpelling,ri,sf,iv,pcs};}
+const pc=x=>(x%12+12)%12;
+function chordNoteNames(c){
+ const letters=['C','D','E','F','G','A','B'],natural={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+ const rootLetter=c.rootSpelling[0],rootIndex=letters.indexOf(rootLetter),rootAcc=(c.rootSpelling.match(/#/g)||[]).length-(c.rootSpelling.match(/b/g)||[]).length;
+ const degreeByInterval=new Map([[0,1]]);
+ const put=(semitone,degree)=>{if(c.iv.includes(semitone))degreeByInterval.set(semitone,degree);};
+ // Extensões alteradas mantêm seu grau teórico (b9, #9, #11, b13 etc.).
+ if(c.sf.includes('b9'))put(1,2); else put(1,2);
+ if(c.sf.includes('#9'))put(3,9);
+ if(c.sf.includes('b11'))put(4,4);
+ if(c.sf.includes('#11'))put(6,11);
+ if(c.sf.includes('b13'))put(8,13);
+ if(c.sf.includes('#13')){put(10,13); if(!c.sf.includes('b7'))degreeByInterval.set(10,13);}
+ // Terças, quintas e sétimas da estrutura básica.
+ if(!degreeByInterval.has(3)&&c.iv.includes(3))degreeByInterval.set(3,c.sf==='7#9'||c.sf.includes('#9')?9:3);
+ if(c.iv.includes(4))degreeByInterval.set(4,3);
+ if(c.iv.includes(5))degreeByInterval.set(5,4);
+ if(c.iv.includes(6)&&!degreeByInterval.has(6))degreeByInterval.set(6,5);
+ if(c.iv.includes(7))degreeByInterval.set(7,5);
+ if(c.iv.includes(8)&&!degreeByInterval.has(8))degreeByInterval.set(8,5);
+ if(c.iv.includes(9)&&!degreeByInterval.has(9))degreeByInterval.set(9,c.sf==='dim7'?7:6);
+ if(c.iv.includes(10)&&!degreeByInterval.has(10))degreeByInterval.set(10,7);
+ if(c.iv.includes(11))degreeByInterval.set(11,7);
+ // Sus chords and extensions without a third.
+ if(c.sf.startsWith('sus2')||c.sf==='sus2')degreeByInterval.set(2,2);
+ if(c.iv.includes(2)&&!degreeByInterval.has(2))degreeByInterval.set(2,2);
+ const byPc={};
+ for(const semitone of c.iv){
+  const degree=degreeByInterval.get(semitone)??1,letter=letters[(rootIndex+degree-1)%7],octaves=Math.floor((rootIndex+degree-1)/7);
+  const target=pc(c.ri+semitone),naturalPc=pc(natural[letter]+(rootAcc?0:0));
+  let accidental=(target-naturalPc+12)%12;
+  if(accidental>6)accidental-=12;
+  // A spelling requiring more than a double accidental indicates an interval
+  // whose degree needs a special theoretical interpretation.
+  if(accidental>2)accidental-=12;
+  if(accidental< -2)accidental+=12;
+  const glyph=accidental===2?'𝄪':accidental===1?'♯':accidental===-1?'♭':accidental===-2?'𝄫':'';
+  byPc[target]=letter+glyph;
+ }
+ // Preserve the explicitly typed root spelling, including its accidental.
+ byPc[c.ri]=c.rootSpelling.replace(/#/g,'♯').replace(/b/g,'♭');
+ return byPc;
+}
+const nt=(x,c)=>c?.noteNames?.[pc(x)]||N[pc(x)],pt=x=>PT[pc(x)];
 let adminShapes={};
 async function loadAdminShapes(){try{const r=await fetch('./chords.json?'+Date.now());if(r.ok)adminShapes=await r.json();}catch(e){adminShapes={};}}
 const adminShapesReady=loadAdminShapes();
@@ -308,13 +351,13 @@ function fretSVG(sh){
  }
  return s+'</svg>';
 }
-function pianoSVG(notes){
+function pianoSVG(notes,c){
  const min=Math.min(...notes),max=Math.max(...notes);
  let start=Math.max(24,Math.floor((min-12)/12)*12),end=start+35;
  if(max>end){start=Math.max(24,Math.min(60,Math.floor((max-35)/12)*12));end=start+35;}
  const white=[];for(let p=start;p<=end;p++)if(![1,3,6,8,10].includes(p%12))white.push(p);
  let s='<svg class="diagram" viewBox="0 0 '+(white.length*28)+' 125" role="img" aria-label="Teclado com as notas exatas da inversão destacadas">';
- white.forEach((p,i)=>{const hit=notes.includes(p);s+=`<rect x="${i*28}" y="0" width="28" height="112" rx="2" fill="${hit?'#83e4c1':'#f5f7f4'}" stroke="#788991"/>`;if(hit)s+=`<text x="${i*28+14}" y="104" text-anchor="middle" fill="#10231d" font-size="8" font-weight="bold">${nt(p)}</text>`;});
+ white.forEach((p,i)=>{const hit=notes.includes(p);s+=`<rect x="${i*28}" y="0" width="28" height="112" rx="2" fill="${hit?'#83e4c1':'#f5f7f4'}" stroke="#788991"/>`;if(hit)s+=`<text x="${i*28+14}" y="104" text-anchor="middle" fill="#10231d" font-size="8" font-weight="bold">${nt(p,c)}</text>`;});
  let wi=0;for(let p=start;p<=end;p++){if([1,3,6,8,10].includes(p%12)){const hit=notes.includes(p);s+=`<rect x="${wi*28-8}" y="0" width="17" height="68" rx="2" fill="${hit?'#239b76':'#172831'}" stroke="#050b0f"/>`;}else wi++;}
  return s+'</svg>';
 }
@@ -328,7 +371,7 @@ function keyboardVoicings(c){
  }
  return out;
 }
-function render(c){document.getElementById('chord').textContent=c.raw;document.getElementById('name').textContent=pt(c.ri)+' · '+(L[c.sf]||c.sf);document.getElementById('notes').innerHTML=c.pcs.map(p=>'<span class="note">'+nt(p)+'</span>').join('');document.getElementById('tag').textContent=instrument==='guitar'?'VIOLÃO':'TECLADO';let v=document.getElementById('visuals'),st=document.getElementById('status');v.innerHTML='';st.classList.add('hidden');if(instrument==='guitar'){let shapes=gsearch(c);if(!shapes.length){st.textContent='Não encontrei uma posição completa e exata na afinação padrão. Para não mostrar um desenho incorreto, não vou inventar um.';st.classList.remove('hidden');return;}shapes.forEach((sh,i)=>{let played=sh.f.map((f,j)=>f<0?null:pc(T[j]+f)).filter(x=>x!==null);let d=document.createElement('div');d.className='shape';d.innerHTML='<div class="shapehead">'+(i+1)+'. '+(sh.first===1?'Posição aberta':'Região da casa '+sh.first)+'<small>'+(sh.rootbass?'fundamental no baixo':'inversão')+'</small></div>'+fretSVG(sh)+'<div class="legend">Cordas: E–A–D–G–B–E · Dedos: 1 indicador, 2 médio, 3 anelar, 4 mínimo<br>Casas: '+sh.f.map(x=>x<0?'X':x).join(' – ')+'<br>Notas: '+[...new Set(played)].map(nt).join(' · ')+'</div>';v.appendChild(d);});if(shapes.length<3){st.textContent='Encontrei '+shapes.length+' posição(ões) exatas. Não vou completar com formas incorretas.';st.classList.remove('hidden');}}else{const voicings=keyboardVoicings(c),labels=['Posição fundamental','1ª inversão','2ª inversão','3ª inversão'];voicings.forEach((notes,k)=>{const d=document.createElement('div');d.className='shape';d.innerHTML='<div class="shapehead">'+(k+1)+'. '+labels[k]+'<small>'+notes.map(nt).join(' · ')+'</small></div>'+pianoSVG(notes)+'<div class="legend">Notas tocadas: '+notes.map(nt).join(' – ')+'</div>';v.appendChild(d);});}}
+function render(c){c.noteNames=chordNoteNames(c);document.getElementById('chord').textContent=c.raw;document.getElementById('name').textContent=c.noteNames[c.ri]+' · '+(L[c.sf]||c.sf);document.getElementById('notes').innerHTML=c.pcs.map(p=>'<span class="note">'+nt(p,c)+'</span>').join('');document.getElementById('tag').textContent=instrument==='guitar'?'VIOLÃO':'TECLADO';let v=document.getElementById('visuals'),st=document.getElementById('status');v.innerHTML='';st.classList.add('hidden');if(instrument==='guitar'){let shapes=gsearch(c);if(!shapes.length){st.textContent='Não encontrei uma posição completa e exata na afinação padrão. Para não mostrar um desenho incorreto, não vou inventar um.';st.classList.remove('hidden');return;}shapes.forEach((sh,i)=>{let played=sh.f.map((f,j)=>f<0?null:pc(T[j]+f)).filter(x=>x!==null);let d=document.createElement('div');d.className='shape';d.innerHTML='<div class="shapehead">'+(i+1)+'. '+(sh.first===1?'Posição aberta':'Região da casa '+sh.first)+'<small>'+(sh.rootbass?'fundamental no baixo':'inversão')+'</small></div>'+fretSVG(sh)+'<div class="legend">Cordas: E–A–D–G–B–E · Dedos: 1 indicador, 2 médio, 3 anelar, 4 mínimo<br>Casas: '+sh.f.map(x=>x<0?'X':x).join(' – ')+'<br>Notas: '+[...new Set(played)] .map(p=>nt(p,c)).join(' · ')+'</div>';v.appendChild(d);});if(shapes.length<3){st.textContent='Encontrei '+shapes.length+' posição(ões) exatas. Não vou completar com formas incorretas.';st.classList.remove('hidden');}}else{const voicings=keyboardVoicings(c),labels=['Posição fundamental','1ª inversão','2ª inversão','3ª inversão'];voicings.forEach((notes,k)=>{const d=document.createElement('div');d.className='shape';d.innerHTML='<div class="shapehead">'+(k+1)+'. '+labels[k]+'<small>'+notes.map(p=>nt(p,c)).join(' · ')+'</small></div>'+pianoSVG(notes,c)+'<div class="legend">Notas tocadas: '+notes.map(p=>nt(p,c)).join(' – ')+'</div>';v.appendChild(d);});}}
 const homeEl=document.getElementById('home'),appEl=document.getElementById('app'),labelEl=document.getElementById('instrumentLabel'),queryEl=document.getElementById('q'),backEl=document.getElementById('back'),resultEl=document.getElementById('result'),errorEl=document.getElementById('err'),goEl=document.getElementById('go');let instrument=null;document.querySelectorAll('[data-inst]').forEach(b=>b.onclick=()=>{instrument=b.dataset.inst;homeEl.classList.add('hidden');appEl.classList.remove('hidden');labelEl.textContent=instrument==='guitar'?'VIOLÃO':'TECLADO';document.getElementById('tuningInfo').classList.toggle('hidden',instrument!=='guitar');queryEl.focus();});backEl.onclick=()=>{appEl.classList.add('hidden');homeEl.classList.remove('hidden');resultEl.classList.add('hidden');instrument=null;};function search(){errorEl.textContent='';try{render(parse(queryEl.value));resultEl.classList.remove('hidden');}catch(e){errorEl.textContent=e&&e.message?e.message:'Erro ao gerar o acorde.';resultEl.classList.add('hidden');}}goEl.onclick=search;queryEl.addEventListener('keydown',e=>{if(e.key==='Enter')search();});let selectedRoot='';
 function captureTypedRoot(){const match=queryEl.value.trim().match(/^([A-Ga-g])([#b]?)/);selectedRoot=match?match[1].toUpperCase()+match[2]:'';}
 queryEl.addEventListener('input',captureTypedRoot);
