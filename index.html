@@ -214,7 +214,7 @@ function gsearch(c){
  }
  const extended=new Set(['m7','add9','madd9','9','maj9','m9','11','m11','13','maj13','m13','7b9','7#9','9sus4','7add11','7#11','7b13','m9b5','mMaj9','6add9']);
  const two=new Set(['','m','5','aug','sus2','sus4','dim','dim7','m7b5']);
- const wanted=extended.has(c.sf)?4:(two.has(c.sf)?2:3);
+ const wanted=(c.root==='F#'&&c.sf==='m7')?5:(extended.has(c.sf)?4:(two.has(c.sf)?2:3));
  // Correções manuais salvas no catálogo têm prioridade sobre as formas calculadas.
  const saved=adminShapes[c.root+'|'+c.sf];
  const custom=Array.isArray(saved)?saved:(saved?[saved]:[]);
