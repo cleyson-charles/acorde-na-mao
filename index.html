@@ -146,11 +146,11 @@ function parse(raw){let s=raw.trim().replace(/♯/g,'#').replace(/♭/g,'b').rep
 const pc=x=>(x%12+12)%12;
 function chordNoteNames(c){
  const letters=['C','D','E','F','G','A','B'],natural={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
- const rootLetter=c.rootSpelling[0],rootIndex=letters.indexOf(rootLetter),rootAcc=(c.rootSpelling.match(/#/g)||[]).length-(c.rootSpelling.match(/b/g)||[]).length;
+ const rootLetter=c.rootSpelling[0],rootIndex=letters.indexOf(rootLetter);
  const degreeByInterval=new Map([[0,1]]);
  const put=(semitone,degree)=>{if(c.iv.includes(semitone))degreeByInterval.set(semitone,degree);};
  // Extensões alteradas mantêm seu grau teórico (b9, #9, #11, b13 etc.).
- if(c.sf.includes('b9'))put(1,2); else put(1,2);
+ put(1,2);
  if(c.sf.includes('#9'))put(3,9);
  if(c.sf.includes('b11'))put(4,4);
  if(c.sf.includes('#11'))put(6,11);
@@ -171,8 +171,8 @@ function chordNoteNames(c){
  if(c.iv.includes(2)&&!degreeByInterval.has(2))degreeByInterval.set(2,2);
  const byPc={};
  for(const semitone of c.iv){
-  const degree=degreeByInterval.get(semitone)??1,letter=letters[(rootIndex+degree-1)%7],octaves=Math.floor((rootIndex+degree-1)/7);
-  const target=pc(c.ri+semitone),naturalPc=pc(natural[letter]+(rootAcc?0:0));
+  const degree=degreeByInterval.get(semitone)??1,letter=letters[(rootIndex+degree-1)%7];
+  const target=pc(c.ri+semitone),naturalPc=pc(natural[letter]);
   let accidental=(target-naturalPc+12)%12;
   if(accidental>6)accidental-=12;
   // A spelling requiring more than a double accidental indicates an interval
