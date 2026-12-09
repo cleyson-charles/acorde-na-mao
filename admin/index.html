@@ -81,7 +81,7 @@ button{border:1px solid #49665f;background:#1b3931;color:#e3fff4;border-radius:1
  }
  async function loadUsers(){
   say("adminStatus","Buscando contas…");
-  const {data,error}=await client.rpc("admin_list_access");
+  const {data,error}=await client.rpc("admin_list_access_with_name");
   if(error){say("adminStatus",error.message,true);return;}
   if(!data||!data.length){$("users").innerHTML='<p class="muted">Ainda não há outros usuários cadastrados.</p>';say("adminStatus","Nenhuma conta de terceiros encontrada.");return;}
   $("users").innerHTML=data.map(u=>{
@@ -90,7 +90,7 @@ button{border:1px solid #49665f;background:#1b3931;color:#e3fff4;border-radius:1
     ?'<button class="danger" data-action="blocked" data-id="'+escapeHtml(u.user_id)+'">Revogar acesso</button>'
     :'<button class="primary" data-action="approved" data-id="'+escapeHtml(u.user_id)+'">Aprovar acesso</button>';
    const pending=u.access_status!=="pending"?' <button data-action="pending" data-id="'+escapeHtml(u.user_id)+'">Marcar pendente</button>':"";
-   return '<article class="user"><div class="userhead"><div class="email">'+escapeHtml(u.email)+'</div><span class="pill">'+status+'</span></div><div class="muted">Cadastro: '+new Date(u.created_at).toLocaleString("pt-BR")+'</div><div class="actions">'+action+pending+'</div></article>';
+   return '<article class="user"><div class="userhead"><div><div class="email">'+escapeHtml(u.full_name||"Nome não informado")+'</div><div class="muted">'+escapeHtml(u.email)+'</div></div><span class="pill">'+status+'</span></div><div class="muted">Cadastro: '+new Date(u.created_at).toLocaleString("pt-BR")+'</div><div class="actions">'+action+pending+'</div></article>';
   }).join("");
   say("adminStatus",data.length+" conta(s) encontrada(s).");
  }
