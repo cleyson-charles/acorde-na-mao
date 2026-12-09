@@ -212,7 +212,7 @@ function gsearch(c){
    const actual=ref.f.map((f,i)=>f<0?null:pc(T[i]+f)).filter(x=>x!==null);
    if([...new Set(actual)].sort((a,b)=>a-b).join(',')===c.pcs.slice().sort((a,b)=>a-b).join(','))validRef=ref;
  }
- const extended=new Set(['add9','madd9','9','maj9','m9','11','m11','13','maj13','m13','7b9','7#9','9sus4','7add11','7#11','7b13','m9b5','mMaj9','6add9']);
+ const extended=new Set(['m7','add9','madd9','9','maj9','m9','11','m11','13','maj13','m13','7b9','7#9','9sus4','7add11','7#11','7b13','m9b5','mMaj9','6add9']);
  const two=new Set(['','m','5','aug','sus2','sus4','dim','dim7','m7b5']);
  const wanted=extended.has(c.sf)?4:(two.has(c.sf)?2:3);
  // Correções manuais salvas no catálogo têm prioridade sobre as formas calculadas.
