@@ -155,10 +155,10 @@ function chordNoteNames(c){
  if(c.sf.includes('b11'))put(4,4);
  if(c.sf.includes('#11'))put(6,11);
  if(c.sf.includes('b13'))put(8,13);
- if(c.sf.includes('#13')){put(10,13); if(!c.sf.includes('b7'))degreeByInterval.set(10,13);}
+ // A 13ª aumentada pode coincidir enarmonicamente com a 7ª menor; preservamos a grafia da 7ª quando ambas compartilham a mesma tecla.
  // Terças, quintas e sétimas da estrutura básica.
  if(!degreeByInterval.has(3)&&c.iv.includes(3))degreeByInterval.set(3,c.sf==='7#9'||c.sf.includes('#9')?9:3);
- if(c.iv.includes(4))degreeByInterval.set(4,3);
+ if(c.iv.includes(4)&&!(c.sf.startsWith('m')&&c.sf.includes('b11')))degreeByInterval.set(4,3);
  if(c.iv.includes(5))degreeByInterval.set(5,4);
  if(c.iv.includes(6)&&!degreeByInterval.has(6))degreeByInterval.set(6,5);
  if(c.iv.includes(7))degreeByInterval.set(7,5);
