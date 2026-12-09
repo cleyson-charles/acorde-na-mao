@@ -229,12 +229,12 @@ function gsearch(c){
  // Mostrar somente um desenho por acorde: primeiro o que foi cadastrado/revisado;
  // se não houver referência, mostrar apenas uma sugestão calculada.
  const hasNotes=sh=>Array.isArray(sh.f)&&sh.f.length===6&&sh.f.some(f=>f>=0)&&sh.f.some(f=>f>0);
- const selected=out.filter(hasNotes).slice(0,2);
- // Completar até dois desenhos: priorizar pestana validada; depois, outra posição
- // calculada e conferida, sem cordas abafadas entre cordas tocadas.
- if(selected.length<2&&validRef&&hasNotes(validRef)&&!selected.some(x=>x.f.join(',')===validRef.f.join(',')))selected.push(validRef);
+ const selected=out.filter(hasNotes).slice(0,wanted);
+ // Completar até a quantidade prevista para o acorde: priorizar pestana validada;
+ // depois, posições calculadas e conferidas, sem cordas abafadas entre cordas tocadas.
+ if(selected.length<wanted&&validRef&&hasNotes(validRef)&&!selected.some(x=>x.f.join(',')===validRef.f.join(',')))selected.push(validRef);
  for(const candidate of found){
-   if(selected.length>=2)break;
+   if(selected.length>=wanted)break;
    if(!hasNotes(candidate)||selected.some(x=>x.f.join(',')===candidate.f.join(',')))continue;
    selected.push(candidate);
  }
