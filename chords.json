@@ -1395,6 +1395,28 @@
       "first": 12,
       "rootbass": true,
       "score": -500
+    },
+    {
+      "f": [
+        -1,
+        -1,
+        2,
+        4,
+        3,
+        3
+      ],
+      "fingers": [
+        0,
+        0,
+        1,
+        4,
+        2,
+        3
+      ],
+      "barres": [],
+      "first": 2,
+      "rootbass": false,
+      "score": -500
     }
   ],
   "F|m7": [
