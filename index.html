@@ -71,7 +71,9 @@ body.owner-device #adminPanelEntry.on{display:block!important}
 </div>
 <section id="authGate" class="panel" style="max-width:520px;margin:28px auto">
  <div class="eyebrow">ACESSO PROTEGIDO</div><h1>Entre no Acorde na Mão</h1>
- <p>Informe seu e-mail para receber um link de acesso. Novas contas precisam ser aprovadas pelo administrador.</p>
+ <p>Informe seu nome completo e e-mail para solicitar acesso. Novos cadastros precisam ser aprovados pelo administrador.</p>
+ <label for="accessName" class="muted">Nome completo</label>
+ <input id="accessName" type="text" autocomplete="name" placeholder="Seu nome completo" style="width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:#09151b;color:white;margin-bottom:10px">
  <label for="accessEmail" class="muted">E-mail</label>
  <input id="accessEmail" type="email" autocomplete="email" placeholder="seu@email.com" style="width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:#09151b;color:white">
  <button id="requestAccess" class="primary" style="margin-top:12px">Enviar link de acesso</button>
@@ -394,7 +396,9 @@ function showSignedOut(){document.body.classList.remove('authenticated');$('auth
 async function checkAppAccess(){
  const {data:{user},error:userError}=await authClient.auth.getUser();
  if(userError||!user){showSignedOut();return;}
- const {data:access,error}=await authClient.from('app_access').select('email,access_status,app_role').eq('user_id',user.id).maybeSingle();
+ const profileName=(user.user_metadata?.full_name||'').trim();
+ if(profileName.length>=3){await authClient.rpc('save_my_profile_name',{new_full_name:profileName});}
+ const {data:access,error}=await authClient.from('app_access').select('email,full_name,access_status,app_role').eq('user_id',user.id).maybeSingle();
  if(error){showSignedOut();authMessage('Não foi possível verificar sua autorização. Tente novamente.',true);return;}
  if(!access||access.access_status!=='approved'){
   document.body.classList.remove('authenticated');
@@ -412,12 +416,14 @@ async function checkAppAccess(){
  showShortcutWelcome();
 }
 $('requestAccess').addEventListener('click',async()=>{
+ const fullName=$('accessName').value.trim().replace(/\s+/g,' ');
  const email=$('accessEmail').value.trim().toLowerCase();
- if(!email){authMessage('Informe seu e-mail.',true);return;}
+ if(fullName.length<3||fullName.split(' ').length<2){authMessage('Informe seu nome completo (nome e sobrenome).',true);$('accessName').focus();return;}
+ if(!email){authMessage('Informe seu e-mail.',true);$('accessEmail').focus();return;}
  $('requestAccess').disabled=true;authMessage('Enviando link de acesso…');
- const {error}=await authClient.auth.signInWithOtp({email,options:{emailRedirectTo:'https://cleyson-charles.github.io/acorde-na-mao/',shouldCreateUser:true}});
+ const {error}=await authClient.auth.signInWithOtp({email,options:{emailRedirectTo:'https://cleyson-charles.github.io/acorde-na-mao/',shouldCreateUser:true,data:{full_name:fullName}}});
  $('requestAccess').disabled=false;
- authMessage(error?error.message:'Se o e-mail estiver correto, enviaremos um link de acesso. Confira também o spam.',!!error);
+ authMessage(error?error.message:'Solicitação enviada! Confira seu e-mail e também a caixa de spam. Após confirmar o link, seu cadastro ficará aguardando aprovação.',!!error);
 });
 $('authLogout').addEventListener('click',async()=>{await authClient.auth.signOut();showSignedOut();authMessage('Você saiu do aplicativo.');});
 authClient.auth.onAuthStateChange(()=>{setTimeout(checkAppAccess,0);});
