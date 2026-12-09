@@ -14,6 +14,24 @@ body.owner-device #adminPanelEntry.on{display:block!important}
 #ownerCodeModal input{width:100%;padding:13px;border-radius:10px;border:1px solid #304a56;background:#09151b;color:white;font-size:16px;margin:10px 0}
 #ownerCodeMessage{min-height:20px;font-size:12px;color:#ffb6a9}
 
+
+/* Ajuste de usabilidade: área de notas e sufixos aproximadamente 18% maior */
+.suggestions{padding:9px 8px 10px;column-gap:12px}
+.suggestion-title{font-size:11px}
+.suggestion-group .quick{gap:5px}
+.suggestion-group .quick button{font-size:12px;min-height:28px;padding:5px 3px}
+.root-quick{gap:5px}
+.root-quick button{font-size:12px;padding:5px 2px!important}
+.suffix-quick{gap:5px}
+.suffix-quick button{font-size:11px;padding:5px 2px;min-height:28px}
+@media(max-width:520px){
+ .suggestions{padding:8px 6px 9px;column-gap:10px}
+ .suggestion-group{padding:5px 3px 6px}
+ .suggestion-group .quick{gap:4px}
+ #app .panel .suggestions .root-quick>button{font-size:11px!important;min-height:28px;padding:5px 1px!important}
+ #app .panel .suggestions #quick.suffix-quick{gap:5px!important}
+ #app .panel .suggestions #quick.suffix-quick>button{font-size:12px!important;min-height:28px!important;padding:6px 1px!important}
+}
 </style></head><body><main>
 <section id="authGate" class="panel" style="max-width:520px;margin:28px auto">
  <div class="eyebrow">ACESSO PROTEGIDO</div><h1>Entre no Acorde na Mão</h1>
