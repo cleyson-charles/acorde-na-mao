@@ -265,9 +265,18 @@ function fretSVG(sh){
   }
  });
  sh.f.forEach((f,j)=>{
-  if(f>0&&f>=start&&f<start+4&&(!barreStrings.has(j)||(sh.fingers[j]||1)>1)){
+  if(f>0&&f>=start&&f<start+4&&!barreStrings.has(j)){
    const x=x0+(start+3.5-f)*dx,y=y0+j*dy,n=sh.fingers[j]||2;
    s+=`<circle cx="${x}" cy="${y}" r="10" fill="#83e4c1" stroke="#102b2d" stroke-width="1"/><text x="${x}" y="${y+3.5}" text-anchor="middle" fill="#10332c" font-size="10" font-weight="bold">${n}</text>`;
+  }
+ });
+ // Dedos independentes que pressionam cordas dentro de uma pestana:
+ // desenhar numa camada final para ficarem sempre visíveis sobre a pestana.
+ sh.f.forEach((f,j)=>{
+  const finger=sh.fingers?.[j]||0;
+  if(barreStrings.has(j)&&finger>1&&f>0&&f>=start&&f<start+4){
+   const x=x0+(start+3.5-f)*dx,y=y0+j*dy;
+   s+=`<circle cx="${x}" cy="${y}" r="11" fill="#f5cb80" stroke="#102b2d" stroke-width="1.5"/><text x="${x}" y="${y+3.8}" text-anchor="middle" fill="#10332c" font-size="10" font-weight="bold">${finger}</text>`;
   }
  });
  for(let k=0;k<4;k++){
