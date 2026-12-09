@@ -276,7 +276,7 @@ function fretSVG(sh){
   const finger=sh.fingers?.[j]||0;
   if(barreStrings.has(j)&&finger>1&&f>0&&f>=start&&f<start+4){
    const x=x0+(start+3.5-f)*dx,y=y0+j*dy;
-   s+=`<circle cx="${x}" cy="${y}" r="11" fill="#f5cb80" stroke="#102b2d" stroke-width="1.5"/><text x="${x}" y="${y+3.8}" text-anchor="middle" fill="#10332c" font-size="10" font-weight="bold">${finger}</text>`;
+   s+=`<circle cx="${x}" cy="${y}" r="11" fill="#83e4c1" stroke="#102b2d" stroke-width="1.5"/><text x="${x}" y="${y+3.8}" text-anchor="middle" fill="#10332c" font-size="10" font-weight="bold">${finger}</text>`;
   }
  });
  for(let k=0;k<4;k++){
