@@ -241,7 +241,7 @@ function gsearch(c){
  return selected;
 }
 function fretSVG(sh){
- const x0=66,y0=30,dx=46,dy=30,fs=sh.f.filter(f=>f>0),start=fs.length?Math.min(...fs):1;
+ const x0=66,y0=30,dx=46,dy=30,fs=sh.f.filter(f=>f>0),minFret=fs.length?Math.min(...fs):1,maxFret=fs.length?Math.max(...fs):0,start=fs.length?(maxFret<=3?1:minFret):1;
  let s='<svg class="diagram" viewBox="0 0 300 220" role="img" aria-label="Diagrama horizontal de violão com seis cordas, trastes verticais e dedos">';
  const names=['E','A','D','G','B','E'];
  for(let j=0;j<6;j++){
