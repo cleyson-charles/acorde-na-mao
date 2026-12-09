@@ -6,5 +6,14 @@
   "display": "standalone",
   "background_color": "#0b171e",
   "theme_color": "#0b171e",
-  "lang": "pt-BR"
+  "lang": "pt-BR",
+  "description": "Consulta de acordes para violão e teclado.",
+  "icons": [
+    {
+      "src": "./assets/cleyson-charles-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }
