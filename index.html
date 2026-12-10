@@ -447,12 +447,54 @@ $('shortcutWelcomeClose').addEventListener('click',()=>{
  try{localStorage.setItem('acorde_shortcut_tip_seen','1');}catch(e){}
 });
 
+const OFFLINE_AUTH_KEY='sb-uehxinhrimkbzndbccpq-auth-token';
+function readStoredAuthUser(){
+ try{
+  const stored=JSON.parse(localStorage.getItem(OFFLINE_AUTH_KEY)||'null');
+  const session=stored?.currentSession||stored;
+  return session?.user||null;
+ }catch(e){return null;}
+}
+function offlineAccessKey(user){return 'acorde_offline_access_'+user.id;}
+function readOfflineApproval(user){
+ try{
+  const saved=JSON.parse(localStorage.getItem(offlineAccessKey(user))||'null');
+  return saved&&saved.approved===true&&saved.user_id===user.id?saved:null;
+ }catch(e){return null;}
+}
+function enterWithOfflineApproval(user,saved){
+ document.body.classList.add('authenticated');
+ $('authGate').classList.add('hidden');
+ $('pendingMessage').classList.add('hidden');
+ $('adminPanelEntry').classList.remove('on');
+ // O painel administrativo continua exigindo conexão e validação no servidor.
+ showShortcutWelcome();
+ authMessage('Modo offline: usando a autorização salva neste aparelho.');
+}
+function tryOfflineAccess(){
+ const user=readStoredAuthUser();
+ if(!user)return false;
+ const saved=readOfflineApproval(user);
+ if(!saved)return false;
+ enterWithOfflineApproval(user,saved);
+ return true;
+}
 function showSignedOut(){document.body.classList.remove('authenticated');$('authGate').classList.remove('hidden');$('pendingMessage').classList.add('hidden');$('authLogout').classList.add('hidden');$('requestAccess').classList.remove('hidden');}
 async function checkAppAccess(){
+ // Sem internet, não chamamos getUser(): ele precisa validar o token no servidor.
+ // Usamos a sessão persistida pelo Supabase e a última autorização aprovada neste aparelho.
+ if(!navigator.onLine){
+  if(tryOfflineAccess())return;
+  showSignedOut();
+  authMessage('Para entrar pela primeira vez neste aparelho, conecte-se à internet.',true);
+  return;
+ }
  const {data:{user},error:userError}=await authClient.auth.getUser();
- if(userError||!user){showSignedOut();return;}
+ if(userError||!user){
+  if(!navigator.onLine&&tryOfflineAccess())return;
+  showSignedOut();return;
+ }
  let profileName=(user.user_metadata?.full_name||'').trim();
- // Alguns cadastros antigos podem não ter recebido o nome nos metadados do Auth.
  if(profileName.length<3){
   try{
    const savedName=localStorage.getItem('acorde_pending_full_name')||'';
@@ -467,8 +509,12 @@ async function checkAppAccess(){
   }
  }
  const {data:access,error}=await authClient.from('app_access').select('email,full_name,access_status,app_role').eq('user_id',user.id).maybeSingle();
- if(error){showSignedOut();authMessage('Não foi possível verificar sua autorização. Tente novamente.',true);return;}
+ if(error){
+  if(!navigator.onLine&&tryOfflineAccess())return;
+  showSignedOut();authMessage('Não foi possível verificar sua autorização. Tente novamente.',true);return;
+ }
  if(!access||access.access_status!=='approved'){
+  try{localStorage.removeItem(offlineAccessKey(user));}catch(e){}
   document.body.classList.remove('authenticated');
   $('pendingMessage').classList.remove('hidden');
   $('authLogout').classList.remove('hidden');
@@ -476,6 +522,8 @@ async function checkAppAccess(){
   authMessage(access?.access_status==='blocked'?'Seu acesso está bloqueado. Entre em contato com o administrador.':'Cadastro recebido. Aguardando aprovação do administrador.');
   return;
  }
+ // Guarda somente a última autorização aprovada para permitir consulta sem conexão.
+ try{localStorage.setItem(offlineAccessKey(user),JSON.stringify({approved:true,user_id:user.id,email:user.email||access.email||'',app_role:access.app_role||'user',saved_at:Date.now()}));}catch(e){}
  document.body.classList.add('authenticated');
  $('authGate').classList.add('hidden');
  const isOwner=access.app_role==='admin'&&(user.email||'').toLowerCase()===ADMIN_EMAIL;
@@ -483,6 +531,7 @@ async function checkAppAccess(){
  if(isOwner){document.body.classList.add('owner-device');try{localStorage.setItem('acorde_owner_device','1');}catch(e){}}
  showShortcutWelcome();
 }
+
 $('requestAccess').addEventListener('click',async()=>{
  const fullName=$('accessName').value.trim().replace(/\s+/g,' ');
  const email=$('accessEmail').value.trim().toLowerCase();
@@ -495,7 +544,7 @@ $('requestAccess').addEventListener('click',async()=>{
  $('requestAccess').disabled=false;
  authMessage(error?error.message:'Solicitação enviada! Confira seu e-mail e também a caixa de spam. Após confirmar o link, seu cadastro ficará aguardando aprovação.',!!error);
 });
-$('authLogout').addEventListener('click',async()=>{await authClient.auth.signOut();showSignedOut();authMessage('Você saiu do aplicativo.');});
+$('authLogout').addEventListener('click',async()=>{const user=readStoredAuthUser();if(user){try{localStorage.removeItem(offlineAccessKey(user));}catch(e){}}await authClient.auth.signOut();showSignedOut();authMessage('Você saiu do aplicativo.');});
 authClient.auth.onAuthStateChange(()=>{setTimeout(checkAppAccess,0);});
 checkAppAccess();
 if('serviceWorker'in navigator){
