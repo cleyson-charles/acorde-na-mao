@@ -451,8 +451,21 @@ function showSignedOut(){document.body.classList.remove('authenticated');$('auth
 async function checkAppAccess(){
  const {data:{user},error:userError}=await authClient.auth.getUser();
  if(userError||!user){showSignedOut();return;}
- const profileName=(user.user_metadata?.full_name||'').trim();
- if(profileName.length>=3){await authClient.rpc('save_my_profile_name',{new_full_name:profileName});}
+ let profileName=(user.user_metadata?.full_name||'').trim();
+ // Alguns cadastros antigos podem não ter recebido o nome nos metadados do Auth.
+ if(profileName.length<3){
+  try{
+   const savedName=localStorage.getItem('acorde_pending_full_name')||'';
+   const savedEmail=localStorage.getItem('acorde_pending_email')||'';
+   if(savedEmail.toLowerCase()===(user.email||'').toLowerCase())profileName=savedName.trim();
+  }catch(e){}
+ }
+ if(profileName.length>=3){
+  const {data:savedName,error:nameError}=await authClient.rpc('save_my_profile_name',{new_full_name:profileName});
+  if(!nameError&&savedName===true){
+   try{localStorage.removeItem('acorde_pending_full_name');localStorage.removeItem('acorde_pending_email');}catch(e){}
+  }
+ }
  const {data:access,error}=await authClient.from('app_access').select('email,full_name,access_status,app_role').eq('user_id',user.id).maybeSingle();
  if(error){showSignedOut();authMessage('Não foi possível verificar sua autorização. Tente novamente.',true);return;}
  if(!access||access.access_status!=='approved'){
@@ -475,6 +488,8 @@ $('requestAccess').addEventListener('click',async()=>{
  const email=$('accessEmail').value.trim().toLowerCase();
  if(fullName.length<3||fullName.split(' ').length<2){authMessage('Informe seu nome completo (nome e sobrenome).',true);$('accessName').focus();return;}
  if(!email){authMessage('Informe seu e-mail.',true);$('accessEmail').focus();return;}
+ // Guarda o nome neste navegador como redundância até a confirmação do link.
+ try{localStorage.setItem('acorde_pending_full_name',fullName);localStorage.setItem('acorde_pending_email',email);}catch(e){}
  $('requestAccess').disabled=true;authMessage('Enviando link de acesso…');
  const {error}=await authClient.auth.signInWithOtp({email,options:{emailRedirectTo:'https://cleyson-charles.github.io/acorde-na-mao/',shouldCreateUser:true,data:{full_name:fullName}}});
  $('requestAccess').disabled=false;
