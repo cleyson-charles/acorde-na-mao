@@ -192,7 +192,34 @@ function chordNoteNames(c){
 }
 const nt=(x,c)=>c?.noteNames?.[pc(x)]||N[pc(x)],pt=x=>PT[pc(x)];
 let adminShapes={};
-async function loadAdminShapes(){try{const r=await fetch('./chords.json?'+Date.now());if(r.ok)adminShapes=await r.json();}catch(e){adminShapes={};}}
+const ADMIN_SHAPES_STORAGE_KEY='acorde_admin_shapes_v1';
+async function loadAdminShapes(){
+ // Carrega primeiro a última biblioteca íntegra salva neste aparelho.
+ // Assim a consulta não depende de o Service Worker já estar controlando a página.
+ try{
+  const local=localStorage.getItem(ADMIN_SHAPES_STORAGE_KEY);
+  if(local){
+   const parsed=JSON.parse(local);
+   if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))adminShapes=parsed;
+  }
+ }catch(error){console.warn('Não foi possível ler a biblioteca local de acordes:',error);}
+ // Online: atualiza a cópia local com a versão oficial do repositório.
+ // Offline: o Service Worker tenta seu Cache Storage; se a rede falhar,
+ // preservamos a cópia local acima em vez de substituí-la por um objeto vazio.
+ try{
+  const response=await fetch('./chords.json',{cache:'no-store'});
+  if(response.ok){
+   const latest=await response.json();
+   if(latest&&typeof latest==='object'&&!Array.isArray(latest)){
+    adminShapes=latest;
+    try{localStorage.setItem(ADMIN_SHAPES_STORAGE_KEY,JSON.stringify(latest));}
+    catch(error){console.warn('Biblioteca carregada, mas não foi possível atualizar a cópia local:',error);}
+   }
+  }
+ }catch(error){
+  console.warn('Usando a biblioteca de acordes salva para consulta offline:',error);
+ }
+}
 const adminShapesReady=loadAdminShapes();
 function gsearch(c){
  const target=c.pcs.slice().sort((a,b)=>a-b).join(','),found=[],seen=new Set();
