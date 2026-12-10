@@ -450,10 +450,21 @@ $('shortcutWelcomeClose').addEventListener('click',()=>{
 const OFFLINE_AUTH_KEY='sb-uehxinhrimkbzndbccpq-auth-token';
 function readStoredAuthUser(){
  try{
-  const stored=JSON.parse(localStorage.getItem(OFFLINE_AUTH_KEY)||'null');
-  const session=stored?.currentSession||stored;
-  return session?.user||null;
- }catch(e){return null;}
+  const keys=[OFFLINE_AUTH_KEY];
+  // Compatibilidade com a forma como versões diferentes do Supabase persistem a sessão.
+  for(let i=0;i<localStorage.length;i++){
+   const key=localStorage.key(i);
+   if(key&&key.startsWith('sb-uehxinhrimkbzndbccpq-')&&key.endsWith('-auth-token')&&!keys.includes(key))keys.push(key);
+  }
+  for(const key of keys){
+   const raw=localStorage.getItem(key);
+   if(!raw)continue;
+   const stored=JSON.parse(raw);
+   const session=stored?.currentSession||stored?.session||stored;
+   if(session?.user?.id)return session.user;
+  }
+ }catch(e){}
+ return null;
 }
 function offlineAccessKey(user){return 'acorde_offline_access_'+user.id;}
 function readOfflineApproval(user){
@@ -491,7 +502,9 @@ async function checkAppAccess(){
  }
  const {data:{user},error:userError}=await authClient.auth.getUser();
  if(userError||!user){
-  if(!navigator.onLine&&tryOfflineAccess())return;
+  // iOS pode manter navigator.onLine=true mesmo sem acesso real à internet.
+  // Qualquer falha ao validar no servidor deve tentar a última aprovação local.
+  if(tryOfflineAccess())return;
   showSignedOut();return;
  }
  let profileName=(user.user_metadata?.full_name||'').trim();
@@ -510,7 +523,8 @@ async function checkAppAccess(){
  }
  const {data:access,error}=await authClient.from('app_access').select('email,full_name,access_status,app_role').eq('user_id',user.id).maybeSingle();
  if(error){
-  if(!navigator.onLine&&tryOfflineAccess())return;
+  // A conexão pode cair depois da validação da sessão e antes da consulta de autorização.
+  if(tryOfflineAccess())return;
   showSignedOut();authMessage('Não foi possível verificar sua autorização. Tente novamente.',true);return;
  }
  if(!access||access.access_status!=='approved'){
