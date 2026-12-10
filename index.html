@@ -65,13 +65,13 @@ body.owner-device #adminPanelEntry.on{display:block!important}
   <h2 id="shortcutTitle">Tenha o Acorde na Mão sempre à mão!</h2>
   <p>Para voltar ao aplicativo com mais facilidade, adicione um atalho à tela inicial do seu celular. O atalho ficará com o nome <strong>Acorde na Mão</strong> e o ícone oficial do aplicativo.</p>
   <div id="shortcutInstructions" class="notice"></div>
-  <p class="muted" style="font-size:12px">Importante: abra o link no navegador do celular (Safari no iPhone ou Chrome no Android), e não dentro do WhatsApp. Assim, o acesso fica salvo no mesmo navegador.</p>
+  <p class="muted" style="font-size:12px">Importante: o link de acesso e o atalho precisam usar o mesmo navegador. Safari, Chrome e navegadores internos de aplicativos mantêm sessões separadas. Se o e-mail abrir uma página dentro de outro aplicativo, abra o link no Safari (iPhone) ou Chrome (Android) antes de concluir o acesso e crie o atalho nesse mesmo navegador.</p>
   <button id="shortcutWelcomeClose" class="primary" style="width:100%;margin-top:8px">Entendi</button>
  </div>
 </div>
 <section id="authGate" class="panel" style="max-width:520px;margin:28px auto">
  <div class="eyebrow">ACESSO PROTEGIDO</div><h1>Entre no Acorde na Mão</h1>
- <p>Informe seu nome completo e e-mail para solicitar acesso. Novos cadastros precisam ser aprovados pelo administrador.</p>
+ <p>Informe seu nome completo e e-mail para solicitar acesso. Novos cadastros precisam ser aprovados pelo administrador. Depois de entrar, use sempre o mesmo navegador em que confirmou o e-mail para abrir o atalho; navegadores diferentes não compartilham a sessão.</p>
  <label for="accessName" class="muted">Nome completo</label>
  <input id="accessName" type="text" autocomplete="name" placeholder="Seu nome completo" style="width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:#09151b;color:white;margin-bottom:10px">
  <label for="accessEmail" class="muted">E-mail</label>
@@ -419,7 +419,15 @@ $('ownerCodeInput').addEventListener('keydown',e=>{if(e.key==='Enter')ownerCodeL
 
 const SUPABASE_URL='https://uehxinhrimkbzndbccpq.supabase.co';
 const SUPABASE_KEY='sb_publishable_k4mhkS7Dov9IuL6hRrrS9w_WVqpuPq9';
-const authClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const authClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+ auth:{
+  storageKey:'sb-uehxinhrimkbzndbccpq-auth-token',
+  persistSession:true,
+  autoRefreshToken:true,
+  detectSessionInUrl:true,
+  flowType:'pkce'
+ }
+});
 const ADMIN_EMAIL='cleysoncharlesdna@gmail.com';
 try{if(localStorage.getItem('acorde_owner_device')==='1')document.body.classList.add('owner-device');}catch(e){}
 function authMessage(message,error=false){$('authMessage').textContent=message;$('authMessage').style.color=error?'#ffb6a9':'#b7f5dd';}
@@ -475,5 +483,9 @@ $('requestAccess').addEventListener('click',async()=>{
 $('authLogout').addEventListener('click',async()=>{await authClient.auth.signOut();showSignedOut();authMessage('Você saiu do aplicativo.');});
 authClient.auth.onAuthStateChange(()=>{setTimeout(checkAppAccess,0);});
 checkAppAccess();
-if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>caches.keys()).then(keys=>Promise.all(keys.filter(k=>k.startsWith('acorde-na-mao-')).map(k=>caches.delete(k)))).catch(()=>{}));
+if('serviceWorker'in navigator){
+ addEventListener('load',()=>{
+  navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(error=>console.warn('Não foi possível ativar o modo instalado:',error));
+ });
+}
 </script></body></html>
