@@ -1,6 +1,6 @@
-const CACHE='acorde-na-mao-v67';
+const CACHE='acorde-na-mao-v68';
 const SUPABASE_CDN='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
-const CORE=['./','./index.html','./manifest.webmanifest','./chords.json','./assets/cleyson-charles-logo.webp','./assets/acorde-na-mao-icon.jpg','./assets/violao.jpg','./assets/teclado.jpg','./assets/bateria.jpg','./assets/voz.jpg'];
+const CORE=['./','./index.html','./manifest.webmanifest','./chords.json','./assets/cleyson-charles-logo.webp','./assets/acorde-na-mao-icon.jpg','./assets/violao-v2.jpg','./assets/teclado-v2.jpg','./assets/bateria-v2.jpg','./assets/voz-v2.jpg'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(async cache=>{await cache.addAll(CORE);try{await cache.add(SUPABASE_CDN);}catch(error){console.warn('Biblioteca de autenticação não pôde ser armazenada offline:',error);}}).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
