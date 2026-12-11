@@ -475,7 +475,7 @@ async function studentAccess(action,payload={}){
   body:JSON.stringify({action,...payload})
  });
  const result=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(result.error||'Não foi possível concluir a operação.');
+ if(!response.ok){const failure=new Error(result.error||'Não foi possível concluir a operação.');failure.status=response.status;throw failure;}
  return result;
 }
 function enterStudent(fullName){
@@ -512,8 +512,8 @@ async function checkAppAccess(){
    }
    clearStudentSession();
   }catch(error){
-   // Se a conexão falhar temporariamente, mantém a última autorização válida neste aparelho.
-   if(saved.valid===true){enterStudent(saved.full_name||'');authMessage('Sem conexão: usando a autorização salva neste aparelho.');return;}
+   if(error.status===401||error.status===403){clearStudentSession();}
+   else if(saved.valid===true){enterStudent(saved.full_name||'');authMessage('Sem conexão: usando a autorização salva neste aparelho.');return;}
   }
  }
  if(await enterOwnerIfPresent())return;
