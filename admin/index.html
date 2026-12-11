@@ -22,10 +22,10 @@ button{border:1px solid #49665f;background:#1b3931;color:#e3fff4;border-radius:1
 
 <section class="card" id="loginCard">
  <b>Entrar como administrador</b>
- <p class="muted">Informe seu e-mail. Enviaremos um link de acesso de uso único. Somente a conta administradora cadastrada poderá gerenciar usuários.</p>
- <label for="email">E-mail</label>
- <input id="email" type="email" autocomplete="email" placeholder="seu@email.com">
- <div class="row" style="margin-top:12px"><button class="primary" id="sendLink">Enviar link de acesso</button></div>
+ <p class="muted">Digite seu código administrativo original para acessar o painel. Este código é exclusivo do responsável pelo aplicativo.</p>
+ <label for="ownerCode">Código de administrador</label>
+ <input id="ownerCode" type="password" autocomplete="current-password" placeholder="Digite seu código administrativo">
+ <div class="row" style="margin-top:12px"><button class="primary" id="enterAdmin">Entrar no painel</button></div>
  <div id="loginStatus" class="status" role="status"></div>
 </section>
 
@@ -50,7 +50,6 @@ button{border:1px solid #49665f;background:#1b3931;color:#e3fff4;border-radius:1
  const SUPABASE_URL = "https://uehxinhrimkbzndbccpq.supabase.co";
  const SUPABASE_KEY = "sb_publishable_k4mhkS7Dov9IuL6hRrrS9w_WVqpuPq9";
  const ADMIN_EMAIL = "cleysoncharlesdna@gmail.com";
- const REDIRECT_URL = "https://cleyson-charles.github.io/acorde-na-mao/admin/";
  const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
  const $ = id => document.getElementById(id);
  const show = (id, yes) => $(id).classList.toggle("hidden", !yes);
@@ -58,14 +57,24 @@ button{border:1px solid #49665f;background:#1b3931;color:#e3fff4;border-radius:1
  const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  let currentUser = null;
 
- async function sendLink(){
-  const email=$("email").value.trim().toLowerCase();
-  if(!email){say("loginStatus","Informe seu e-mail.",true);return;}
-  if(email!==ADMIN_EMAIL){say("loginStatus","Este painel é reservado ao e-mail administrador.",true);return;}
-  $("sendLink").disabled=true;say("loginStatus","Enviando link de acesso…");
-  const {error}=await client.auth.signInWithOtp({email,options:{emailRedirectTo:REDIRECT_URL,shouldCreateUser:true}});
-  $("sendLink").disabled=false;
-  say("loginStatus",error?error.message:"Se o endereço estiver correto, você receberá um link de acesso. Verifique também o spam.",!!error);
+ async function enterAdmin(){
+  const code=$("ownerCode").value.trim();
+  if(!code){say("loginStatus","Digite seu código administrativo.",true);return;}
+  $("enterAdmin").disabled=true;say("loginStatus","Validando código administrativo…");
+  try{
+   const response=await fetch(SUPABASE_URL+"/functions/v1/owner-code-login",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY},
+    body:JSON.stringify({code})
+   });
+   const result=await response.json();
+   if(!response.ok)throw new Error(result.error||"Código administrativo inválido.");
+   const {error}=await client.auth.verifyOtp({token_hash:result.token_hash,type:"magiclink"});
+   if(error)throw error;
+   $("ownerCode").value="";
+   await verify();
+  }catch(error){say("loginStatus",error.message||"Não foi possível entrar.",true);}
+  finally{$("enterAdmin").disabled=false;}
  }
  async function logout(){await client.auth.signOut();currentUser=null;show("adminCard",false);show("deniedCard",false);show("loginCard",true);say("loginStatus","Você saiu do painel.");}
  async function verify(){
@@ -127,8 +136,8 @@ button{border:1px solid #49665f;background:#1b3931;color:#e3fff4;border-radius:1
  }
  $("copyIssuedCode").addEventListener("click",()=>{});
  $("hideIssuedCode").addEventListener("click",()=>{$("issuedCode").classList.add("hidden");});
-  $("sendLink").addEventListener("click",sendLink);
- $("email").addEventListener("keydown",e=>{if(e.key==="Enter")sendLink();});
+  $("enterAdmin").addEventListener("click",enterAdmin);
+ $("ownerCode").addEventListener("keydown",e=>{if(e.key==="Enter")enterAdmin();});
  $("logout").addEventListener("click",logout);$("deniedLogout").addEventListener("click",logout);
  $("refresh").addEventListener("click",loadUsers);
  $("users").addEventListener("click",e=>{const b=e.target.closest("button[data-action]");if(b)setAccess(b.dataset.id,b.dataset.action);});
