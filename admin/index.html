@@ -18,7 +18,7 @@ button{border:1px solid #49665f;background:#1b3931;color:#e3fff4;border-radius:1
 <body><main>
 <div class="brand">ACORDE NA MÃO · CONTROLE DE ACESSO</div>
 <h1>Painel administrativo</h1>
-<p>Área privada do responsável pelo aplicativo. Aprove solicitações, gere códigos individuais e revogue acessos quando necessário.</p>
+<p>Área privada do responsável pelo aplicativo. Aprove solicitações pelo nome e revogue acessos quando necessário.</p>
 
 <section class="card" id="loginCard">
  <b>Entrar como administrador</b>
@@ -37,8 +37,7 @@ button{border:1px solid #49665f;background:#1b3931;color:#e3fff4;border-radius:1
 
 <section class="card hidden" id="adminCard">
  <div class="top"><div><b>Gerenciar usuários</b><div class="muted" id="adminIdentity"></div></div><div class="row"><button id="refresh">Atualizar</button><button id="logout">Sair</button></div></div>
- <p class="muted">Ao aprovar, será gerado um código individual. Copie e entregue ao aluno: ele será exibido somente nesta confirmação. O aluno poderá usar o código em mais de um aparelho; bloquear revoga todas as sessões.</p>
- <div id="issuedCode" class="card hidden" style="margin:12px 0;border-color:var(--mint)"><b id="issuedTitle">Código de acesso gerado</b><div id="issuedValue" style="font-size:24px;letter-spacing:.12em;font-weight:900;margin:10px 0;overflow-wrap:anywhere"></div><div class="row"><button class="primary" id="copyIssuedCode">Copiar código</button><button id="hideIssuedCode">Fechar</button></div><div class="muted" style="margin-top:8px">Entregue este código ao aluno. Por segurança, não será possível consultá-lo novamente; você poderá gerar outro se necessário.</div></div>
+ <p class="muted">Aprove o nome do aluno para liberar o acesso automaticamente no aparelho em que ele fez a solicitação. Não é necessário enviar código. Bloquear revoga o acesso.</p>
  <div id="users"><p class="muted">Carregando solicitações…</p></div>
  <div id="adminStatus" class="status" role="status"></div>
 </section>
@@ -110,23 +109,24 @@ button{border:1px solid #49665f;background:#1b3931;color:#e3fff4;border-radius:1
    $("users").innerHTML=data.map(u=>{
     const status=u.access_status==="approved"?"Aprovado":u.access_status==="blocked"?"Bloqueado":"Pendente";
     let action="";
-    if(u.access_status==="pending")action='<button class="primary" data-action="admin_approve" data-id="'+escapeHtml(u.id)+'">Aprovar e gerar código</button>';
-    else if(u.access_status==="approved")action='<button class="primary" data-action="admin_approve" data-id="'+escapeHtml(u.id)+'">Gerar novo código</button><button class="danger" data-action="admin_block" data-id="'+escapeHtml(u.id)+'">Revogar acesso</button>';
-    else action='<button class="primary" data-action="admin_approve" data-id="'+escapeHtml(u.id)+'">Reativar e gerar código</button>';
+    if(u.access_status==="pending")action='<button class="primary" data-action="admin_approve" data-id="'+escapeHtml(u.id)+'">Aprovar acesso</button>';
+    else if(u.access_status==="approved")action='<button class="danger" data-action="admin_block" data-id="'+escapeHtml(u.id)+'">Revogar acesso</button>';
+    else action='<button class="primary" data-action="admin_approve" data-id="'+escapeHtml(u.id)+'">Reativar acesso</button>';
     return '<article class="user"><div class="userhead"><div><div class="email">'+escapeHtml(u.full_name)+'</div><div class="muted">Solicitação: '+new Date(u.created_at).toLocaleString("pt-BR")+'</div></div><span class="pill">'+status+'</span></div><div class="actions">'+action+'</div></article>';
    }).join("");
    say("adminStatus",data.length+" solicitação(ões).");
   }catch(error){say("adminStatus",error.message,true);}
  }
  async function setAccess(id,action){
-  say("adminStatus",action==="admin_approve"?"Gerando código individual…":"Revogando acesso…");
+  say("adminStatus",action==="admin_approve"?"Liberando acesso…":"Revogando acesso…");
   try{
-   const result=await studentAdminAction(action,id);
-   if(action==="admin_approve"){
-    $("issuedTitle").textContent="Código de acesso de "+result.full_name;
-    $("issuedValue").textContent=result.code;
-    $("issuedCode").classList.remove("hidden");
-    $("copyIssuedCode").onclick=()=>{navigator.clipboard?.writeText(result.code).then(()=>say("adminStatus","Código copiado."),()=>say("adminStatus","Selecione e copie o código manualmente.",true));};
+   await studentAdminAction(action,id);
+   await loadUsers();
+   if(action==="admin_block")say("adminStatus","Acesso revogado. Os aparelhos precisarão de nova aprovação.");
+   else say("adminStatus","Acesso aprovado. O aluno já pode abrir o aplicativo no aparelho em que solicitou.");
+  }catch(error){say("adminStatus",error.message,true);}
+ }
+ $("copyIssuedCode").onclick=()=>{navigator.clipboard?.writeText(result.code).then(()=>say("adminStatus","Código copiado."),()=>say("adminStatus","Selecione e copie o código manualmente.",true));};
    }else{
     $("issuedCode").classList.add("hidden");
    }
@@ -134,8 +134,7 @@ button{border:1px solid #49665f;background:#1b3931;color:#e3fff4;border-radius:1
    if(action==="admin_block")say("adminStatus","Acesso revogado. As sessões dos aparelhos foram invalidadas.");
   }catch(error){say("adminStatus",error.message,true);}
  }
- $("copyIssuedCode").addEventListener("click",()=>{});
- $("hideIssuedCode").addEventListener("click",()=>{$("issuedCode").classList.add("hidden");});
+
   $("enterAdmin").addEventListener("click",enterAdmin);
  $("ownerCode").addEventListener("keydown",e=>{if(e.key==="Enter")enterAdmin();});
  $("logout").addEventListener("click",logout);$("deniedLogout").addEventListener("click",logout);
