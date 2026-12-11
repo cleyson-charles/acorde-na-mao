@@ -1,4 +1,4 @@
-const CACHE='acorde-na-mao-v62';
+const CACHE='acorde-na-mao-v63';
 const SUPABASE_CDN='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 const CORE=['./','./index.html','./manifest.webmanifest','./chords.json','./assets/cleyson-charles-logo.webp','./assets/acorde-na-mao-icon.jpg'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(async cache=>{await cache.addAll(CORE);try{await cache.add(SUPABASE_CDN);}catch(error){console.warn('Biblioteca de autenticação não pôde ser armazenada offline:',error);}}).then(()=>self.skipWaiting())));
