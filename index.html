@@ -538,7 +538,7 @@ async function claimStudentAccess(fullName){
  return false;
 }
 $('requestAccess').addEventListener('click',async()=>{
- const fullName=$('accessName').value.trim().replace(/\\s+/g,' ');
+ const fullName=$('accessName').value.trim().replace(/\s+/g,' ');
  if(fullName.length<5||fullName.split(' ').length<2){authMessage('Informe seu nome completo.',true);$('accessName').focus();return;}
  $('requestAccess').disabled=true;authMessage('Enviando solicitação…');
  try{
