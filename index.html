@@ -513,18 +513,19 @@ async function checkAppAccess(){
    else if(saved.valid===true){enterStudent(saved.full_name||'');authMessage('Sem conexão: usando a autorização salva neste aparelho.');return;}
   }
  }
+ if(await enterOwnerIfPresent())return;
+ showSignedOut();
  const pendingName=(()=>{try{return localStorage.getItem('acorde_student_pending_name_v1')||'';}catch(e){return '';}})();
  if(pendingName){
   $('accessName').value=pendingName;
+  $('pendingMessage').classList.remove('hidden');
   if(navigator.onLine){
    try{if(await claimStudentAccess(pendingName))return;}
    catch(error){if(error.status===403){authMessage(error.message,true);return;}}
   }
-  $('pendingMessage').classList.remove('hidden');
  }
- if(await enterOwnerIfPresent())return;
- showSignedOut();
 }
+
 async function claimStudentAccess(fullName){
  const result=await studentAccess('claim',{full_name:fullName});
  if(result.status==='approved'&&result.token){
@@ -544,6 +545,7 @@ $('requestAccess').addEventListener('click',async()=>{
   const result=await studentAccess('request',{full_name:fullName});
   try{localStorage.setItem('acorde_student_pending_name_v1',fullName);}catch(e){}
   $('pendingMessage').classList.remove('hidden');
+  startPendingApprovalCheck();
   if(result.status==='approved'){await claimStudentAccess(fullName);}
   else authMessage(result.message||'Solicitação enviada. Aguarde a aprovação.');
  }catch(error){authMessage(error.message,true);}
