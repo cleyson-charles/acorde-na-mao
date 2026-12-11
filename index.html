@@ -71,15 +71,16 @@ body.owner-device #adminPanelEntry.on{display:block!important}
 </div>
 <section id="authGate" class="panel" style="max-width:520px;margin:28px auto">
  <div class="eyebrow">ACESSO PROTEGIDO</div><h1>Entre no Acorde na Mão</h1>
- <p>Informe seu nome completo e e-mail para solicitar acesso. Novos cadastros precisam ser aprovados pelo administrador. Depois de entrar, use sempre o mesmo navegador em que confirmou o e-mail para abrir o atalho; navegadores diferentes não compartilham a sessão.</p>
+ <p>Use seu nome completo e o código individual que recebeu após a liberação do administrador.</p>
  <label for="accessName" class="muted">Nome completo</label>
  <input id="accessName" type="text" autocomplete="name" placeholder="Seu nome completo" style="width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:#09151b;color:white;margin-bottom:10px">
- <label for="accessEmail" class="muted">E-mail</label>
- <input id="accessEmail" type="email" autocomplete="email" placeholder="seu@email.com" style="width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:#09151b;color:white">
- <button id="requestAccess" class="primary" style="margin-top:12px">Enviar link de acesso</button>
+ <label for="accessCode" class="muted">Código de acesso</label>
+ <input id="accessCode" type="text" autocomplete="one-time-code" autocapitalize="characters" placeholder="Código recebido do administrador" maxlength="14" style="width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:#09151b;color:white;letter-spacing:.12em">
+ <button id="loginAccess" class="primary" style="margin-top:12px;width:100%">Entrar</button>
+ <button id="requestAccess" class="back" style="margin-top:14px">Ainda não tenho código · Solicitar acesso</button>
  <div id="authMessage" class="admin-status" role="status" style="margin-top:12px"></div>
- <div id="pendingMessage" class="notice hidden">Seu cadastro foi recebido e está aguardando aprovação do administrador. Você poderá usar o aplicativo assim que o acesso for liberado.</div>
- <button id="authLogout" class="back hidden" style="margin-top:12px">Sair</button>
+ <div id="pendingMessage" class="notice hidden">Sua solicitação foi recebida e está aguardando aprovação. Quando o administrador liberar, você receberá um código individual.</div>
+ <button id="authLogout" class="back hidden" style="margin-top:12px">Sair deste aparelho</button>
 
 </section>
 
@@ -447,145 +448,107 @@ $('ownerCodeInput').addEventListener('keydown',e=>{if(e.key==='Enter')ownerCodeL
 const SUPABASE_URL='https://uehxinhrimkbzndbccpq.supabase.co';
 const SUPABASE_KEY='sb_publishable_k4mhkS7Dov9IuL6hRrrS9w_WVqpuPq9';
 const authClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
- auth:{
-  storageKey:'sb-uehxinhrimkbzndbccpq-auth-token',
-  persistSession:true,
-  autoRefreshToken:true,
-  detectSessionInUrl:true,
-  flowType:'implicit'
- }
+ auth:{storageKey:'sb-uehxinhrimkbzndbccpq-auth-token',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}
 });
 const ADMIN_EMAIL='cleysoncharlesdna@gmail.com';
+const STUDENT_SESSION_KEY='acorde_student_session_v1';
 try{if(localStorage.getItem('acorde_owner_device')==='1')document.body.classList.add('owner-device');}catch(e){}
 function authMessage(message,error=false){$('authMessage').textContent=message;$('authMessage').style.color=error?'#ffb6a9':'#b7f5dd';}
-function showShortcutWelcome(){
- try{if(localStorage.getItem('acorde_shortcut_tip_seen')==='1')return;}catch(e){}
- const ua=navigator.userAgent||'';
- const ios=/iPhone|iPad|iPod/i.test(ua);
- const android=/Android/i.test(ua);
- let instruction='No navegador, abra o menu de opções e escolha “Adicionar à tela inicial” ou “Instalar aplicativo”.';
- if(ios) instruction='No Safari: toque em Compartilhar (ícone de quadrado com seta para cima), role a lista e escolha “Adicionar à Tela de Início”. Depois toque em “Adicionar”.';
- else if(android) instruction='No Chrome: toque nos três pontinhos ⋮ e escolha “Instalar app” ou “Adicionar à tela inicial”. Confirme a instalação.';
- $('shortcutInstructions').textContent=instruction;
- $('shortcutWelcome').classList.remove('hidden');
+function showSignedOut(){
+ document.body.classList.remove('authenticated');
+ $('authGate').classList.remove('hidden');
+ $('pendingMessage').classList.add('hidden');
+ $('authLogout').classList.add('hidden');
+ $('requestAccess').classList.remove('hidden');
 }
-$('shortcutWelcomeClose').addEventListener('click',()=>{
- $('shortcutWelcome').classList.add('hidden');
- try{localStorage.setItem('acorde_shortcut_tip_seen','1');}catch(e){}
-});
-
-const OFFLINE_AUTH_KEY='sb-uehxinhrimkbzndbccpq-auth-token';
-function readStoredAuthUser(){
- try{
-  const keys=[OFFLINE_AUTH_KEY];
-  // Compatibilidade com a forma como versões diferentes do Supabase persistem a sessão.
-  for(let i=0;i<localStorage.length;i++){
-   const key=localStorage.key(i);
-   if(key&&key.startsWith('sb-uehxinhrimkbzndbccpq-')&&key.endsWith('-auth-token')&&!keys.includes(key))keys.push(key);
-  }
-  for(const key of keys){
-   const raw=localStorage.getItem(key);
-   if(!raw)continue;
-   const stored=JSON.parse(raw);
-   const session=stored?.currentSession||stored?.session||stored;
-   if(session?.user?.id)return session.user;
-  }
- }catch(e){}
- return null;
+function readStudentSession(){
+ try{return JSON.parse(localStorage.getItem(STUDENT_SESSION_KEY)||'null');}catch(e){return null;}
 }
-function offlineAccessKey(user){return 'acorde_offline_access_'+user.id;}
-function readOfflineApproval(user){
- try{
-  const saved=JSON.parse(localStorage.getItem(offlineAccessKey(user))||'null');
-  return saved&&saved.approved===true&&saved.user_id===user.id?saved:null;
- }catch(e){return null;}
+function saveStudentSession(session){
+ try{localStorage.setItem(STUDENT_SESSION_KEY,JSON.stringify(session));}catch(e){}
 }
-function enterWithOfflineApproval(user,saved){
+function clearStudentSession(){try{localStorage.removeItem(STUDENT_SESSION_KEY);}catch(e){}}
+async function studentAccess(action,payload={}){
+ const response=await fetch(SUPABASE_URL+'/functions/v1/student-access',{
+  method:'POST',
+  headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},
+  body:JSON.stringify({action,...payload})
+ });
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(result.error||'Não foi possível concluir a operação.');
+ return result;
+}
+function enterStudent(fullName){
  document.body.classList.add('authenticated');
  $('authGate').classList.add('hidden');
  $('pendingMessage').classList.add('hidden');
  $('adminPanelEntry').classList.remove('on');
- // O painel administrativo continua exigindo conexão e validação no servidor.
- showShortcutWelcome();
- authMessage('Modo offline: usando a autorização salva neste aparelho.');
+ document.body.classList.remove('owner-device');
 }
-function tryOfflineAccess(){
- const user=readStoredAuthUser();
- if(!user)return false;
- const saved=readOfflineApproval(user);
- if(!saved)return false;
- enterWithOfflineApproval(user,saved);
+async function enterOwnerIfPresent(){
+ const {data:{user},error}=await authClient.auth.getUser();
+ if(error||!user||(user.email||'').toLowerCase()!==ADMIN_EMAIL)return false;
+ const {data:access,error:accessError}=await authClient.from('app_access')
+  .select('access_status,app_role').eq('user_id',user.id).maybeSingle();
+ if(accessError||!access||access.access_status!=='approved'||access.app_role!=='admin')return false;
+ document.body.classList.add('authenticated','owner-device');
+ $('authGate').classList.add('hidden');
+ $('adminPanelEntry').classList.add('on');
+ try{localStorage.setItem('acorde_owner_device','1');}catch(e){}
  return true;
 }
-function showSignedOut(){document.body.classList.remove('authenticated');$('authGate').classList.remove('hidden');$('pendingMessage').classList.add('hidden');$('authLogout').classList.add('hidden');$('requestAccess').classList.remove('hidden');}
 async function checkAppAccess(){
- // Sem internet, não chamamos getUser(): ele precisa validar o token no servidor.
- // Usamos a sessão persistida pelo Supabase e a última autorização aprovada neste aparelho.
- if(!navigator.onLine){
-  if(tryOfflineAccess())return;
-  showSignedOut();
-  authMessage('Para entrar pela primeira vez neste aparelho, conecte-se à internet.',true);
-  return;
- }
- const {data:{user},error:userError}=await authClient.auth.getUser();
- if(userError||!user){
-  // iOS pode manter navigator.onLine=true mesmo sem acesso real à internet.
-  // Qualquer falha ao validar no servidor deve tentar a última aprovação local.
-  if(tryOfflineAccess())return;
-  showSignedOut();return;
- }
- let profileName=(user.user_metadata?.full_name||'').trim();
- if(profileName.length<3){
+ const saved=readStudentSession();
+ if(saved?.token){
+  if(!navigator.onLine){
+   if(saved.valid===true){enterStudent(saved.full_name||'');authMessage('Acesso salvo neste aparelho.');return;}
+   showSignedOut();authMessage('Conecte-se à internet para validar seu primeiro acesso.',true);return;
+  }
   try{
-   const savedName=localStorage.getItem('acorde_pending_full_name')||'';
-   const savedEmail=localStorage.getItem('acorde_pending_email')||'';
-   if(savedEmail.toLowerCase()===(user.email||'').toLowerCase())profileName=savedName.trim();
-  }catch(e){}
- }
- if(profileName.length>=3){
-  const {data:savedName,error:nameError}=await authClient.rpc('save_my_profile_name',{new_full_name:profileName});
-  if(!nameError&&savedName===true){
-   try{localStorage.removeItem('acorde_pending_full_name');localStorage.removeItem('acorde_pending_email');}catch(e){}
+   const result=await studentAccess('validate',{token:saved.token});
+   if(result.valid){
+    saveStudentSession({...saved,full_name:result.full_name,valid:true,validated_at:Date.now()});
+    enterStudent(result.full_name);return;
+   }
+   clearStudentSession();
+  }catch(error){
+   // Se a conexão falhar temporariamente, mantém a última autorização válida neste aparelho.
+   if(saved.valid===true){enterStudent(saved.full_name||'');authMessage('Sem conexão: usando a autorização salva neste aparelho.');return;}
   }
  }
- const {data:access,error}=await authClient.from('app_access').select('email,full_name,access_status,app_role').eq('user_id',user.id).maybeSingle();
- if(error){
-  // A conexão pode cair depois da validação da sessão e antes da consulta de autorização.
-  if(tryOfflineAccess())return;
-  showSignedOut();authMessage('Não foi possível verificar sua autorização. Tente novamente.',true);return;
- }
- if(!access||access.access_status!=='approved'){
-  try{localStorage.removeItem(offlineAccessKey(user));}catch(e){}
-  document.body.classList.remove('authenticated');
-  $('pendingMessage').classList.remove('hidden');
-  $('authLogout').classList.remove('hidden');
-  $('requestAccess').classList.add('hidden');
-  authMessage(access?.access_status==='blocked'?'Seu acesso está bloqueado. Entre em contato com o administrador.':'Cadastro recebido. Aguardando aprovação do administrador.');
-  return;
- }
- // Guarda somente a última autorização aprovada para permitir consulta sem conexão.
- try{localStorage.setItem(offlineAccessKey(user),JSON.stringify({approved:true,user_id:user.id,email:user.email||access.email||'',app_role:access.app_role||'user',saved_at:Date.now()}));}catch(e){}
- document.body.classList.add('authenticated');
- $('authGate').classList.add('hidden');
- const isOwner=access.app_role==='admin'&&(user.email||'').toLowerCase()===ADMIN_EMAIL;
- $('adminPanelEntry').classList.toggle('on',isOwner);
- if(isOwner){document.body.classList.add('owner-device');try{localStorage.setItem('acorde_owner_device','1');}catch(e){}}
- showShortcutWelcome();
+ if(await enterOwnerIfPresent())return;
+ showSignedOut();
 }
-
+$('loginAccess').addEventListener('click',async()=>{
+ const fullName=$('accessName').value.trim().replace(/\s+/g,' ');
+ const code=$('accessCode').value.trim().toUpperCase();
+ if(fullName.length<5||fullName.split(' ').length<2){authMessage('Informe seu nome completo.',true);$('accessName').focus();return;}
+ if(!code){authMessage('Digite seu código de acesso.',true);$('accessCode').focus();return;}
+ $('loginAccess').disabled=true;authMessage('Validando seu acesso…');
+ try{
+  const result=await studentAccess('login',{full_name:fullName,code});
+  const saved={token:result.token,full_name:result.full_name,valid:true,validated_at:Date.now()};
+  saveStudentSession(saved);enterStudent(result.full_name);
+  $('accessCode').value='';
+  authMessage('');
+ }catch(error){authMessage(error.message,true);}
+ finally{$('loginAccess').disabled=false;}
+});
+$('accessCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('loginAccess').click();});
 $('requestAccess').addEventListener('click',async()=>{
  const fullName=$('accessName').value.trim().replace(/\s+/g,' ');
- const email=$('accessEmail').value.trim().toLowerCase();
- if(fullName.length<3||fullName.split(' ').length<2){authMessage('Informe seu nome completo (nome e sobrenome).',true);$('accessName').focus();return;}
- if(!email){authMessage('Informe seu e-mail.',true);$('accessEmail').focus();return;}
- // Guarda o nome neste navegador como redundância até a confirmação do link.
- try{localStorage.setItem('acorde_pending_full_name',fullName);localStorage.setItem('acorde_pending_email',email);}catch(e){}
- $('requestAccess').disabled=true;authMessage('Enviando link de acesso…');
- const {error}=await authClient.auth.signInWithOtp({email,options:{emailRedirectTo:'https://cleyson-charles.github.io/acorde-na-mao/',shouldCreateUser:true,data:{full_name:fullName}}});
- $('requestAccess').disabled=false;
- authMessage(error?error.message:'Solicitação enviada! Confira seu e-mail e também a caixa de spam. Após confirmar o link, seu cadastro ficará aguardando aprovação.',!!error);
+ if(fullName.length<5||fullName.split(' ').length<2){authMessage('Informe seu nome completo para solicitar acesso.',true);$('accessName').focus();return;}
+ $('requestAccess').disabled=true;authMessage('Enviando solicitação…');
+ try{
+  const result=await studentAccess('request',{full_name:fullName});
+  $('pendingMessage').classList.remove('hidden');
+  authMessage(result.message||'Solicitação enviada. Aguarde a aprovação.');
+ }catch(error){authMessage(error.message,true);}
+ finally{$('requestAccess').disabled=false;}
 });
-$('authLogout').addEventListener('click',async()=>{const user=readStoredAuthUser();if(user){try{localStorage.removeItem(offlineAccessKey(user));}catch(e){}}await authClient.auth.signOut();showSignedOut();authMessage('Você saiu do aplicativo.');});
+$('authLogout').addEventListener('click',()=>{
+ clearStudentSession();showSignedOut();authMessage('Acesso removido deste aparelho.');
+});
 authClient.auth.onAuthStateChange(()=>{setTimeout(checkAppAccess,0);});
 checkAppAccess();
 if('serviceWorker'in navigator){
