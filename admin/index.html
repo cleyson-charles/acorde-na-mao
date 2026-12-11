@@ -13,6 +13,7 @@ main{max-width:760px;margin:auto;padding:28px 16px 60px}.brand{color:var(--mint)
 h1{font-size:clamp(28px,7vw,40px);line-height:1.1;margin:8px 0 6px}p{color:var(--muted)}.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:18px;margin-top:16px}
 label{display:block;color:var(--muted);font-size:13px;margin:12px 0 5px}input{width:100%;padding:13px;border-radius:11px;border:1px solid var(--line);background:#09151b;color:white;font-size:16px}
 button{border:1px solid #49665f;background:#1b3931;color:#e3fff4;border-radius:10px;padding:11px 14px;font-weight:750;font-size:14px;cursor:pointer}button:disabled{opacity:.5;cursor:wait}.primary{background:var(--mint);color:#10231d;border-color:var(--mint)}.danger{background:#3a2525;border-color:#704848;color:#ffd8d0}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.muted{color:var(--muted);font-size:13px}.status{margin-top:12px;color:var(--mint);font-size:14px;overflow-wrap:anywhere}.error{color:var(--red)}.hidden{display:none!important}.user{padding:14px 0;border-top:1px solid var(--line)}.user:first-child{border-top:0}.userhead{display:flex;justify-content:space-between;gap:10px;align-items:start;flex-wrap:wrap}.email{font-weight:750;overflow-wrap:anywhere}.pill{font-size:11px;padding:3px 8px;border:1px solid var(--line);border-radius:30px;color:var(--mint)}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.pending-summary{display:flex;align-items:center;gap:10px;margin-top:16px;padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:#10232b}.pending-summary strong{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 8px;border-radius:10px;background:var(--mint);color:#10231d;font-size:18px}.pending-summary.has-pending{border-color:var(--mint)}.pending-summary span{font-weight:750}
 </style>
 </head>
 <body><main>
@@ -37,6 +38,8 @@ button{border:1px solid #49665f;background:#1b3931;color:#e3fff4;border-radius:1
 
 <section class="card hidden" id="adminCard">
  <div class="top"><div><b>Gerenciar usuários</b><div class="muted" id="adminIdentity"></div></div><div class="row"><button id="refresh">Atualizar</button><button id="logout">Sair</button></div></div>
+ <div id="pendingSummary" class="pending-summary" role="status" aria-live="polite"><strong id="pendingCount">0</strong><span id="pendingLabel">solicitações pendentes</span></div>
+ <div class="muted" style="margin:10px 0 4px">As solicitações aguardando aprovação aparecem primeiro. Se um aluno perder o acesso, ele poderá falar diretamente com você pelo WhatsApp, como já combinado.</div>
  <p class="muted">Aprove o nome do aluno para liberar o acesso automaticamente no aparelho em que ele fez a solicitação. Não é necessário enviar código. Bloquear revoga o acesso.</p>
  <div id="users"><p class="muted">Carregando solicitações…</p></div>
  <div id="adminStatus" class="status" role="status"></div>
@@ -100,12 +103,20 @@ button{border:1px solid #49665f;background:#1b3931;color:#e3fff4;border-radius:1
   if(!response.ok)throw new Error(result.error||"Não foi possível concluir a operação.");
   return result;
  }
+ let loadingUsers=false;
  async function loadUsers(){
+  if(loadingUsers||!currentUser||$("adminCard").classList.contains("hidden"))return;
+  loadingUsers=true;
   say("adminStatus","Buscando solicitações…");
   try{
    const result=await studentAdminAction("admin_list");
    const data=result.students||[];
+   const pendingCount=data.filter(u=>u.access_status==="pending").length;
+   $("pendingCount").textContent=String(pendingCount);
+   $("pendingLabel").textContent=pendingCount===1?"solicitação pendente":"solicitações pendentes";
+   $("pendingSummary").classList.toggle("has-pending",pendingCount>0);
    if(!data.length){$("users").innerHTML='<p class="muted">Ainda não há solicitações de alunos.</p>';say("adminStatus","Nenhuma solicitação encontrada.");return;}
+   data.sort((a,b)=>(a.access_status==="pending"?0:1)-(b.access_status==="pending"?0:1)||new Date(b.created_at)-new Date(a.created_at));
    $("users").innerHTML=data.map(u=>{
     const status=u.access_status==="approved"?"Aprovado":u.access_status==="blocked"?"Bloqueado":"Pendente";
     let action="";
@@ -116,6 +127,7 @@ button{border:1px solid #49665f;background:#1b3931;color:#e3fff4;border-radius:1
    }).join("");
    say("adminStatus",data.length+" solicitação(ões).");
   }catch(error){say("adminStatus",error.message,true);}
+  finally{loadingUsers=false;}
  }
  async function setAccess(id,action){
   say("adminStatus",action==="admin_approve"?"Liberando acesso…":"Revogando acesso…");
@@ -133,6 +145,8 @@ button{border:1px solid #49665f;background:#1b3931;color:#e3fff4;border-radius:1
  $("users").addEventListener("click",e=>{const b=e.target.closest("button[data-action]");if(b)setAccess(b.dataset.id,b.dataset.action);});
  client.auth.onAuthStateChange((_event)=>{setTimeout(verify,0);});
  verify();
+ // Atualiza somente enquanto o painel administrativo está aberto.
+ setInterval(()=>{if(currentUser&&!document.hidden&&!$("adminCard").classList.contains("hidden"))loadUsers();},15000);
 })();
 </script>
 </body></html>
