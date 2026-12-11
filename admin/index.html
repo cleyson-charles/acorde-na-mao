@@ -126,15 +126,6 @@ button{border:1px solid #49665f;background:#1b3931;color:#e3fff4;border-radius:1
    else say("adminStatus","Acesso aprovado. O aluno já pode abrir o aplicativo no aparelho em que solicitou.");
   }catch(error){say("adminStatus",error.message,true);}
  }
- $("copyIssuedCode").onclick=()=>{navigator.clipboard?.writeText(result.code).then(()=>say("adminStatus","Código copiado."),()=>say("adminStatus","Selecione e copie o código manualmente.",true));};
-   }else{
-    $("issuedCode").classList.add("hidden");
-   }
-   await loadUsers();
-   if(action==="admin_block")say("adminStatus","Acesso revogado. As sessões dos aparelhos foram invalidadas.");
-  }catch(error){say("adminStatus",error.message,true);}
- }
-
   $("enterAdmin").addEventListener("click",enterAdmin);
  $("ownerCode").addEventListener("keydown",e=>{if(e.key==="Enter")enterAdmin();});
  $("logout").addEventListener("click",logout);$("deniedLogout").addEventListener("click",logout);
